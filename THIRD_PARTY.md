@@ -1,6 +1,6 @@
 # Artwork, software and type
 
-The original cat, paws, interface illustrations, animation timing and generated sound effects are part of QR Meow. The project code is [MIT licensed](LICENSE). The GitHub mark identifies the link to GitHub.
+The original cat, paws, interface illustrations, animation timing and generated sound effects are part of QR口苗. The project code is [MIT licensed](LICENSE). The GitHub mark identifies the link to GitHub.
 
 | Bundled component | Source | License |
 | --- | --- | --- |

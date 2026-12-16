@@ -1,11 +1,11 @@
 {
-  "name": "qr-meow",
-  "version": "1.0.0",
+  "name": "qr-koumiao",
+  "version": "1.0.1",
   "private": true,
-  "description": "Paste a link. Four tiny paw taps. A private, offline-ready QR code.",
+  "description": "QR口苗 · Paste a link. Four tiny paw taps. A private, offline-ready QR code.",
   "type": "module",
   "license": "MIT",
-  "repository": "github:lignifyart-maker/qr-meow",
+  "repository": "github:lignifyart-maker/qr-koumiao",
   "engines": {
     "node": ">=22"
   },

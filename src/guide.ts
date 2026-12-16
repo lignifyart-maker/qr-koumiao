@@ -31,7 +31,7 @@ export function setupGuide(t: (zh:string,english:string) => string, publicHome:s
     dialog.querySelectorAll<HTMLElement>('[data-for]').forEach(p => p.hidden = p.dataset.for !== tab)
   }
   function translate() {
-    el('dialog-title').textContent = privacy ? t('你的網址，你作主','Your link stays yours') : t('把 QR 喵帶回家','Keep QR Meow close')
+    el('dialog-title').textContent = privacy ? t('你的網址，你作主','Your link stays yours') : t('把 QR口苗帶回家','Keep QR口苗 close')
     el('install-note').textContent = local
       ? t('你正在使用單檔版。安裝到手機主畫面時，請先用瀏覽器開啟線上版。','For Home Screen installation, open the online version first.') : ''
     el('offline-status').textContent = ready

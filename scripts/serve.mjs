@@ -9,10 +9,10 @@ const mime = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset
   '.woff2':'font/woff2','.webmanifest':'application/manifest+json','.txt':'text/plain; charset=utf-8'}
 async function respond(req,res) {
   const path = new URL(req.url,'http://localhost').pathname
-  if (path==='/' || path==='/qr-meow') {
-    res.writeHead(302,{Location:'/qr-meow/'}); res.end(); return
+  if (path==='/' || path==='/qr-koumiao') {
+    res.writeHead(302,{Location:'/qr-koumiao/'}); res.end(); return
   }
-  const file = path === '/qr-meow/' ? 'index.html' : path.replace(/^\/qr-meow\//,'')
+  const file = path === '/qr-koumiao/' ? 'index.html' : path.replace(/^\/qr-koumiao\//,'')
   const type=mime[extname(file)]
   if (!/^[\w.-]+$/.test(file) || !type) { res.writeHead(404).end(); return }
   try {
@@ -36,5 +36,5 @@ export function stopServing(server) {
 }
 if(process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   await listenAt(port)
-  console.log('http://127.0.0.1:'+port+'/qr-meow/')
+  console.log('http://127.0.0.1:'+port+'/qr-koumiao/')
 }

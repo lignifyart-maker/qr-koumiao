@@ -3,7 +3,7 @@ import jsQR from 'jsqr'
 import {PNG} from 'pngjs'
 
 // All clipboard and OS-share simulations use an isolated in-page buffer.
-const first='https://example.com/a?tag=喵#part'
+const first='https://example.com/a?tag=貓#part'
 const second='https://example.org/next?theme=orange%2Fwhite'
 const failures = new WeakMap()
 test.beforeEach(async({page})=>{
@@ -131,7 +131,7 @@ test('native file-share path, cancellation and fallback with copy link',async({p
   })
   await page.locator('#url').fill(first)
   await page.locator('#share').click()
-  await expect.poll(()=>page.evaluate(()=>window.shared?.name)).toBe('qr-meow.png')
+  await expect.poll(()=>page.evaluate(()=>window.shared?.name)).toBe('qr-koumiao.png')
   await expect(page.locator('#scan-view')).toBeHidden()
   await expect(page.locator('#notice')).toBeHidden()
   await page.evaluate(()=>Object.defineProperty(navigator,'canShare',{value:()=>false}))

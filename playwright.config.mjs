@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
 const port = Number(process.env.TEST_PORT || 4191)
-const baseURL = 'http://127.0.0.1:' + port + '/qr-meow/'
+const baseURL = 'http://127.0.0.1:' + port + '/qr-koumiao/'
 const browsers = (process.env.BROWSERS || 'chromium').split(',')
 export default defineConfig({
   testDir: './tests', timeout: 35_000, expect: {timeout: 5_000},

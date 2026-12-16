@@ -6,7 +6,7 @@ import jsQR from 'jsqr'
 import { PNG } from 'pngjs'
 import { listenAt, stopServing } from '../scripts/serve.mjs'
 
-const demo='https://lignifyart-maker.github.io/qr-meow/'
+const demo='https://lignifyart-maker.github.io/qr-koumiao/'
 const full='https://example.org/報名?年級=六年級&topic=貓咪🐈&sig=a%2Fb+2%3D&x=1&x=2#第一頁'
 const encoded='https://example.com/one?a=abc+123&u=%23form%20top&n=9&n=10#s%202'
 const images = async (page, format='png') => {
@@ -14,7 +14,7 @@ const images = async (page, format='png') => {
   if(format==='svg') await page.locator('#more').click()
   await page.locator(format==='png'?'#download':'#svg-download').click()
   const download=await event
-  expect(download.suggestedFilename()).toBe('qr-meow.'+format)
+  expect(download.suggestedFilename()).toBe('qr-koumiao.'+format)
   const file=await readFile(await download.path())
   if(format==='png') return PNG.sync.read(file)
   const vector=file.toString()
@@ -50,6 +50,34 @@ test.beforeEach(async ({page})=>{
 })
 test.afterEach(async ({page})=>expect(pagesWithErrors.get(page)).toEqual([]))
 
+test('the same two-character name appears on the site, home screen and offline file',async({page})=>{
+  const name='QR口苗'
+  await page.goto('./')
+  await expect(page.locator('.brand')).toHaveText(name)
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content',name)
+  await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content',name)
+  const manifest=await page.evaluate(async()=>await (await fetch('./manifest.webmanifest')).json())
+  expect([manifest.name,manifest.short_name]).toEqual([name,name])
+  await expect(page.locator('.github')).toHaveAttribute('href','https://github.com/lignifyart-maker/qr-koumiao')
+  for(const lang of ['zh-Hant','en']){
+    if(lang==='en') await page.locator('#language').click()
+    await expect(page.locator('html')).toHaveAttribute('lang',lang)
+    await expect(page).toHaveTitle(/^QR口苗 — /)
+    await expect(page.locator('.brand')).toHaveText(name)
+    await page.locator('#guide').click()
+    await expect(page.locator('#bookmarklet')).toContainText(name)
+    await page.locator('#close').click()
+  }
+  await page.locator('#demo').click()
+  await expect(page.locator('#url')).toHaveValue(demo)
+  expect(decode(await images(page))).toBe(demo)
+  await page.goto(pathToFileURL('release/qr-koumiao.html').href)
+  await expect(page.locator('.brand')).toHaveText(name)
+  await expect(page).toHaveTitle(/^QR口苗 — /)
+  await page.locator('#demo').click()
+  expect(decode(await images(page))).toBe(demo)
+})
+
 test('paste once, export matching monochrome PNG and SVG with a four-module margin', async({page})=>{
   await page.goto('./')
   await page.locator('#url').fill(full)
@@ -83,7 +111,7 @@ test('no network access or stored history for addresses, no automatic redirects'
 test('round trips paths, duplicate parameters, HTTP, IDNs and long links', async({page})=>{
   await page.goto('./')
   for(const [raw,want] of [['example.org/x?x=y#me','https://example.org/x?x=y#me'],['  '+encoded+'  ',encoded],
-    ['http://127.0.0.1:8080/foo'],['https://例子.測試/中文?字=喵'],['https://example.org/?q='+'x'.repeat(450)]]){
+    ['http://127.0.0.1:8080/foo'],['https://例子.測試/中文?字=貓'],['https://example.org/?q='+'x'.repeat(450)]]){
     await page.locator('#url').fill(raw)
     await expect(page.locator('#code')).toBeVisible()
     expect(decode(await images(page))).toBe(want??raw)
@@ -127,7 +155,7 @@ test('a launched shortcut decodes the fragment once and removes it from the addr
 test('offline PWA reload after first visit: demo, font and export still work',async({page})=>{
   const dedicated=await listenAt(0)
   try {
-    await page.goto('http://127.0.0.1:'+dedicated.address().port+'/qr-meow/')
+    await page.goto('http://127.0.0.1:'+dedicated.address().port+'/qr-koumiao/')
     await page.waitForFunction(()=>!!navigator.serviceWorker?.controller)
     await page.evaluate(()=>document.fonts.ready)
   } finally { await stopServing(dedicated) }
@@ -146,7 +174,7 @@ test('single-file release runs from disk without any server or external assets',
   const calls=[]
   page.on('request',r=>calls.push(r.url()))
   await context.route(/^https?:/,route=>route.abort('internetdisconnected'))
-  await page.goto(pathToFileURL('release/qr-meow.html').href)
+  await page.goto(pathToFileURL('release/qr-koumiao.html').href)
   await page.locator('#url').fill(demo)
   await page.evaluate(()=>document.fonts.ready)
   expect(decode(await images(page))).toBe(demo)

@@ -17,9 +17,9 @@ const scanURL = get<HTMLInputElement>('scan-url')
 const speaker = new Speaker()
 const motion = illustrate(art, speaker)
 const prefs = {
-  read(key: string) { try { return localStorage.getItem('qr-meow:' + key) } catch { return null } },
+  read(key: string) { try { return localStorage.getItem('qr-koumiao:' + key) } catch { return null } },
   write(key: string, value: string) {
-    try { localStorage.setItem('qr-meow:' + key,value) } catch { /* Optional in private browsing. */ }
+    try { localStorage.setItem('qr-koumiao:' + key,value) } catch { /* Optional in private browsing. */ }
   },
 }
 let en = (prefs.read('lang') ?? (navigator.languages.some(lang => /^zh/i.test(lang)) ? 'zh' : 'en')) === 'en'
@@ -49,7 +49,7 @@ function caption() {
 function language() {
   const root = document.documentElement
   root.lang = en ? 'en' : 'zh-Hant'
-  document.title = t('QR 喵 · QR Meow — 貼上網址，喵出 QR Code','QR Meow — A tiny, private QR code generator')
+  document.title = t('QR口苗 — 貼上網址，拍出 QR Code','QR口苗 — A tiny, private QR code generator')
   for (const [el, original] of originals) el.textContent = en ? el.getAttribute('data-en') : original
   const button = get('language')
   button.lang = en ? 'zh-Hant' : 'en'
@@ -216,7 +216,7 @@ get('paste').onclick = async () => {
 function download(data: Blob, ext: 'png' | 'svg') {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(data)
-  a.download = 'qr-meow.' + ext
+  a.download = 'qr-koumiao.' + ext
   document.body.append(a)
   a.click()
   a.remove()
@@ -306,7 +306,7 @@ share.onclick = async () => {
   const image = current
   if (!image) return
   try {
-    const files = [new File([await image.png],'qr-meow.png',{type:'image/png'})]
+    const files = [new File([await image.png],'qr-koumiao.png',{type:'image/png'})]
     if (image !== current) return
     if (!navigator.share || !navigator.canShare?.({files})) { await showScan(); return }
     await navigator.share({files})

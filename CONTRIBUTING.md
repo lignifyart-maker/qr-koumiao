@@ -1,4 +1,4 @@
-# Contributing to QR Meow
+# Contributing to QR口苗
 
 A pasted link should be enough. Keep the QR bitmap still, make feedback interruptible and keep exported files independent of the mascot.
 
@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Visit [the local server](http://127.0.0.1:4173/qr-meow/). It binds to loopback only and uses a subpath like Pages. Run `npm run build` after edits. If a previous service worker is active, reload once more after the new worker activates, or use a fresh test profile. Stop the server with Ctrl+C.
+Visit [the local server](http://127.0.0.1:4173/qr-koumiao/). It binds to loopback only and uses a subpath like Pages. Run `npm run build` after edits. If a previous service worker is active, reload once more after the new worker activates, or use a fresh test profile. Stop the server with Ctrl+C.
 
 - `src/app.ts` connects the input, file exports and share sheet. The paste button reads the clipboard only on a click.
 - `src/qr.ts` validates HTTP(S) links, encodes one UTF-8 byte segment at correction level M, and renders both formats from one matrix.
@@ -34,11 +34,11 @@ A browser viewport is an approximation. Before a release, try the share sheet an
 
 ## Self-hosting
 
-Set `GITHUB_REPOSITORY` to `owner/repo` before building a fork so its demo URL and GitHub links point to your Pages project. The original app defaults to `lignifyart-maker/qr-meow`. Update the documentation links separately on forks. For custom domains, change the public home URL in the build script.
+Set `GITHUB_REPOSITORY` to `owner/repo` before building a fork so its demo URL and GitHub links point to your Pages project. The original app defaults to `lignifyart-maker/qr-koumiao`. Update the documentation links separately on forks. For custom domains, change the public home URL in the build script.
 
 1. Run `npm run build` in a clean checkout.
 2. Serve only the contents of `dist/` from the same HTTPS directory. Use relative paths and serve the service worker as JavaScript. The original project's Pages source is the root of the `gh-pages` branch.
-3. Check the live sample, scan it, save a PNG and reload offline. Attach `release/qr-meow.html` as a release asset if desired.
+3. Check the live sample, scan it, save a PNG and reload offline. Attach `release/qr-koumiao.html` as a release asset if desired.
 
 The static website needs no server-side app, database or credentials. The standalone HTML works when opened directly, subject to each browser's clipboard and sharing support.
 

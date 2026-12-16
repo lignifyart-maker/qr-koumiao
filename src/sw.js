@@ -1,6 +1,6 @@
 /* Only cache this app's public, fixed asset list, never arbitrary paths or pasted URLs. */
 const scope = self.registration.scope
-const prefix = 'qr-meow:' + scope + ':'
+const prefix = 'qr-koumiao:' + scope + ':'
 const version = prefix + '__VERSION__'
 const assets = __ASSETS__.map(file => new URL(file, scope).href)
 self.addEventListener('install', event => {

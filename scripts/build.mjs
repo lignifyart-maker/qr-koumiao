@@ -3,7 +3,7 @@ import { Resvg } from '@resvg/resvg-js'
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 
-const repo = process.env.GITHUB_REPOSITORY || 'lignifyart-maker/qr-meow'
+const repo = process.env.GITHUB_REPOSITORY || 'lignifyart-maker/qr-koumiao'
 if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw Error('Invalid GITHUB_REPOSITORY')
 const [user,project] = repo.split('/')
 const home = 'https://' + user.toLowerCase() + '.github.io/' + (project.endsWith('.github.io')?'':project+'/')
@@ -31,7 +31,7 @@ for (const size of [180,192,512]) {
   put(size===180?'apple-touch-icon.png':'icon-'+size+'.png',image)
 }
 put('manifest.webmanifest',JSON.stringify({
-  name:'QR Meow · QR 喵', short_name:'QR Meow', id:'./', scope:'./', start_url:'./',
+  name:'QR口苗', short_name:'QR口苗', id:'./', scope:'./', start_url:'./',
   display:'standalone', theme_color:'#fff9ed', background_color:'#fff9ed',
   description:'Paste a link, print a QR code locally with four tiny paw taps.',
   icons:[192,512].map(n=>({src:'./icon-'+n+'.png',sizes:n+'x'+n,type:'image/png'}))
@@ -48,7 +48,7 @@ html=html.replaceAll('__REPO__','https://github.com/'+repo).replaceAll('__HOME__
 put('index.html',html)
 
 const licenses = [
-  ['QR Meow', 'LICENSE'],
+  ['QR口苗', 'LICENSE'],
   ['node-qrcode', 'node_modules/qrcode/license'],
   ['dijkstrajs', 'node_modules/dijkstrajs/LICENSE.md'],
   ['Fredoka', 'node_modules/@fontsource-variable/fredoka/LICENSE'],
@@ -65,7 +65,7 @@ const standalone = html
   .replace('<script src="./app.js" defer></script>','')
   .replace('</body>',()=>'<template id="licenses">'+licenses.replaceAll('&','&amp;').replaceAll('<','&lt;')+
     '</template><script>'+js.replace(/<\/script/gi,'<\\/script')+'</script></body>')
-writeFileSync('release/qr-meow.html',standalone)
+writeFileSync('release/qr-koumiao.html',standalone)
 const template = text('src/sw.js')
 const hash = createHash('sha256').update(template)
 const paths = [...files.keys()].filter(k=>k!=='licenses.txt')
@@ -76,4 +76,4 @@ put('.nojekyll','')
 if (existsSync('media/preview.png')) put('preview.png',readFileSync('media/preview.png'))
 for(const [file,data] of files) writeFileSync('dist/'+file,data)
 const size=paths.reduce((n,k)=>n+Buffer.byteLength(files.get(k)),0)
-console.log('QR Meow '+version+' · '+Math.ceil(size/1024)+' KiB precache · '+home)
+console.log('QR口苗 '+version+' · '+Math.ceil(size/1024)+' KiB precache · '+home)
