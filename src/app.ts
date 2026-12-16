@@ -33,7 +33,7 @@ let typingTimer = 0
 let copyTimer = 0
 let composition = false
 const guide = setupGuide(t, PUBLIC_HOME)
-const media = setupPocket(t,render,() => speaker.play('clear'))
+const media = setupPocket(t,render,() => speaker.play('clear'),supply)
 const originals = new Map<Element,string>()
 for (const el of document.querySelectorAll('[data-en]')) originals.set(el, el.textContent!)
 
@@ -48,8 +48,8 @@ function caption() {
   if (media.active) {
     const side = current && current.cells-8
     get('grid-size').textContent = side ? 'QR · '+side+' × '+side : ''
-    get('caption').textContent = current ? t('點我放大掃碼','Tap to enlarge') : t('等你放張圖','Drop an image')
-    canvas.setAttribute('aria-label',t('圖片 QR Code','Photo or GIF QR code'))
+    get('caption').textContent = current ? t('點我放大掃碼','Tap to enlarge') : t('等你放個檔案','Drop a file')
+    canvas.setAttribute('aria-label',t('檔案預覽 QR Code','File preview QR code'))
     return
   }
   get('caption').textContent = current?.host ?? t('等你貼上網址', 'Waiting for a link')
@@ -307,7 +307,10 @@ async function showScan() {
   scanURL.value = image.payload
   get('scan-note').hidden = true
   get('save-scan').hidden = !blob
-  get('scan-tip').hidden = !media.active
+  get('scan-tip').hidden = false
+  get('scan-tip').textContent = media.active
+    ? t('掃碼後核對網域再開啟。看預覽不用登入。','Check the address before opening. No sign-in is needed.')
+    : t('掃碼前請確認網址是你信任的網站。','Check that you trust the destination before opening.')+' '+image.host
   scan.classList.toggle('dense',media.active)
   scan.showModal()
   fitScan()
@@ -353,6 +356,7 @@ share.onclick = async () => {
 }
 
 language()
+if (!location.hash && document.documentElement.dataset.start==='media') get('media-mode').click()
 media.route()
 // Shortcuts put the encoded URL after #. Never send it to the static web host.
 if (location.hash.startsWith('#url=')) {

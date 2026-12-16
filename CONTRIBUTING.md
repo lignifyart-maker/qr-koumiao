@@ -14,8 +14,8 @@ npm run dev
 Visit [the local server](http://127.0.0.1:4173/qr-koumiao/). It binds to loopback only and uses a subpath like Pages. Run `npm run build` after edits. If a previous service worker is active, reload once more after the new worker activates, or use a fresh test profile. Stop the server with Ctrl+C.
 
 - `src/app.ts` connects the input, file exports and share sheet. The paste button reads the clipboard only on a click.
-- `src/qr.ts` validates HTTP(S) links, encodes one UTF-8 byte segment at correction level M, and renders both formats from one matrix.
-- `src/pocket.ts` handles file drops, selection, previews and the viewer. `src/media.ts` prepares raster thumbnails and accepts only recognized small image formats. No image server or upload is needed.
+- `src/qr.ts` validates HTTP(S) links, uses UTF-8 bytes and an optional numeric segment at correction level M, and renders both formats from one matrix.
+- `src/pocket.ts` handles file drops, selection, previews and the viewer. `src/media.ts` chooses a bounded local preview from an allowlist. Info only skips all content reads. Never follow a link found inside a file.
 - `src/media-worker.ts` runs GIF compression and QR reading in disposable workers. `src/gif.ts` composites partial frames, keeps significant changes, preserves elapsed time where possible, and compares actual GIF encodings. `scripts/pocket-demo.mjs` animates the brand icon to produce the built-in sample.
 - `src/motion.ts` and `src/sounds.ts` share the four contact times in milliseconds. Each new paste cancels the previous animation. The visual fade is never drawn into the PNG.
 - `src/sw.js` caches an explicit list of same-site assets. The build derives the cache key from their contents. Avoid third-party runtime requests.
@@ -34,18 +34,26 @@ Tests independently decode the PNG and rasterized SVG with jsQR, compare pixels,
 
 A browser viewport is an approximation. Before a release, try the share sheet and scan a physical proof on actual devices when available. Include browser and OS versions in reports.
 
-## Image links and capacity
+## File previews and capacity
 
-Open `#media` for the file picker or `#gif` to process the sample. Keep both image link formats readable on future deployments.
+Open `#media` for the file picker or `#gif` to process the sample. Keep all four link formats readable on future deployments.
 
 - Easy scan uses `v.html#g=` and a QR numeric segment. `src/compact.ts` packs dimensions, palette, frame delays, a compressed pixel stream and a checksum. Decimal conversion uses a leading sentinel to preserve all bytes. The viewer reconstructs a looping GIF locally. The production budget of 155 bytes leaves room for the viewer address and segment headers in version 10 at level M (57 × 57 modules). Longer deployment URLs reduce that budget. Deploy the entire `dist/` directory, including `v.html`. This route loads the decoder even if an older service worker is still handling the main page.
-- Still pictures, More detail and previous releases use unpadded base64url image bytes after `#p=`. These links target 2,000 ASCII characters including the viewer address. The public site has room for about 1.46 KB of binary image data. Link mode supports [2,331 bytes at version 40, level M](https://www.qrcode.com/en/about/versionPage/versionPage31_40.html).
+- Easy photos and rasterized pages use `f.html#s=` with one compact frame, rendered locally with a passing highlight. `f.html#f=` carries a versioned card with a label and bounded text, waveform, or file size. These use the same numeric segment and budget. Checksums detect broken data, not forgery. Treat every input as untrusted.
+- `src/file-card.ts` validates both structure and text before drawing into a fixed 340 × 340 canvas. Only plain text can reach the review panel. File previews never create live links or markup. The GIF renderer works from pixels. Rendered fonts and some line breaks depend on the receiving device.
+- Detailed still pictures, More detail GIFs and previous releases use unpadded base64url image bytes after `#p=`. These links target 2,000 ASCII characters including the viewer address. The public site has room for about 1.46 KB of binary image data. Link mode supports [2,331 bytes at version 40, level M](https://www.qrcode.com/en/about/versionPage/versionPage31_40.html).
 
 The hosted build points image codes to the page serving the app. Use a publicly reachable URL for sharing. The standalone HTML uses the build's Pages URL for the viewer. The offline reader recovers the bytes without navigating to an embedded address. Only the app shell is cached. Fragments are visible to browsers, scanners and anyone with the link.
 
 Opening a GIF prepares a separate download in a worker. `enlargeGif` in `src/gif.ts` composites the small image frames, resamples them to a 340-pixel long edge, and writes a GIF with a shared palette and the original frame delays and loop setting. The download uses only the thumbnail bytes, including in reduced-motion mode. The viewer cancels pending work and releases the object URL on close. `tests/check-gif.mjs` compares decoded downloads with the source thumbnail across the entire frame.
 
-The input cap is 32 MiB. GIF processing also limits screen area, frame count and total work to bound memory and processing time. A new drop cancels the prior job. Keep `blob:` workers and `data:`/ `blob:` images available when adding a Content Security Policy. The worker is bundled into both builds.
+## File handling and security
+
+- `src/documents.ts` reads a maximum of 12 KiB for text or 32 MiB for ZIP-based files. ZIP summaries use the central directory. Document XML is selected by path, inflated with output limits and checked against the CRC before detached parsing. Keep DTDs, external relationships, active macros and arbitrary archive paths out of previews.
+- `src/pdf-reader.ts` starts a disposable PDF.js worker with a 12 MiB file cap and a seven-second timeout. The worker has only bundled character maps and takes raw bytes. It never launches a PDF viewer or executes document actions. Unsupported pages may yield only file info. Keep `pdf-reader.js` and `f.html` in deployments. Retain both PDF.js and Adobe notices.
+- Images are capped at 32 MiB. GIFs also have limits on screen area, frame count and composite work. `src/file-media.ts` reads local media blobs with size checks, limited video samples and a two-minute audio cap. Unsupported codecs fall back to file info. Abort superseded jobs and revoke blob URLs.
+- The build embeds a Content Security Policy with no fetch connections, object loading or form submissions from the page. Retain local and blob workers, static same-origin resources, inline script hashes and data/blob images. A separate service worker caches only named app resources. Check both the hosted build and standalone file.
+- File limits and timeouts reduce exposure. They cannot promise safe processing of arbitrary files or detect every secret. Excerpts can include entire short documents or hidden content. Use synthetic fixtures only, review dependency updates and keep real documents and addresses out of logs and issues.
 
 ## Self-hosting
 

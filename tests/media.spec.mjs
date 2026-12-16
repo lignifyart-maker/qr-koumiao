@@ -186,6 +186,8 @@ test('very detailed photographs are resized, preserving orientation and aspect',
   }
   await page.goto('./#media')
   await page.locator('#media-file').setInputFiles({name:'details.png',mimeType:'image/png',buffer:PNG.sync.write(picture)})
+  await expect(page.locator('#mini')).toHaveAttribute('src',/^data:image\/gif;base64,/)
+  await page.locator('#detail-code').click()
   const {url,src,bytes}=await extract(page)
   expect(src.endsWith(bytes.toString('base64'))).toBe(true)
   const [w,h]=await page.locator('#mini').evaluate(el=>[el.naturalWidth,el.naturalHeight])

@@ -3,6 +3,7 @@ import { gifDownload, processFile, sample, unpack, type Pocket } from './media'
 declare const PUBLIC_HOME: string
 const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const file = get<HTMLInputElement>('media-file')
+const info = get<HTMLInputElement>('info-only')
 const reader = get<HTMLInputElement>('qr-file')
 const viewer = get<HTMLDialogElement>('viewer')
 const photo = get<HTMLImageElement>('view-image')
@@ -13,27 +14,27 @@ const mini = get<HTMLImageElement>('mini')
 const veil = get('drop-veil')
 const reduced = matchMedia('(prefers-reduced-motion:reduce)')
 
-export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:boolean)=>void, clearSound: ()=>void) {
+export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:boolean)=>void, clearSound: ()=>void, supply:(url:string)=>void) {
   let active = false, reading = false
   let packed: Pocket | undefined
   let job: AbortController | undefined
   let download: AbortController | undefined
   let error = ''
   let playing = !reduced.matches
-  let gifInput: File | undefined
+  let inputFile: File | undefined
   let compact = true
 
   function problem() {
     switch (error) {
-      case 'format': return t('請選 GIF、JPG、PNG 或 WebP 圖片。','Choose a GIF, JPG, PNG or WebP image.')
+      case 'format': return t('圖片格式和檔案內容不符。可以改用「只顯示資訊」。','Image format does not match. Try Info only.')
       case 'large': return t('檔案太大或影格太多。請試試 32 MB 以內、尺寸更小或更短的檔案。','Too large or too many frames. Try a shorter or smaller file up to 32 MB.')
       case 'animated': return t('這是其他格式的動圖。請先轉成 GIF，才能保留動作。','To keep the animation, convert this file to GIF first.')
       case 'motion': return t('縮小後看不出動作，請換一張動作更明顯的 GIF。','No movement survived shrinking. Try a GIF with more visible motion.')
       case 'fit': return t('縮小後仍然放不進一張碼，請換張圖試試。','This image did not fit. Try another one.')
-      case 'code': return t('讀不到小圖，請選擇用 QR口苗製作的完整照片或 GIF 碼。','Choose a complete QR口苗 photo or GIF code. This one could not be read.')
+      case 'code': return t('讀不到小圖，請選擇用 QR口苗製作的完整檔案預覽碼。','Choose a complete QR口苗 file preview code. This one could not be read.')
       case 'worker': return t('無法啟動圖片處理，請用一般瀏覽器開啟。','Image processing could not start. Open in a full browser.')
-      case 'many': return t('一次放一張就好。','Drop one file at a time.')
-      default: return t('讀不到這個檔案，請試試其他圖片。','Could not read this file. Try a different image.')
+      case 'many': return t('一次放一個檔案就好。','Drop one file at a time.')
+      default: return t('讀不到這個檔案，可以改用「只顯示資訊」。','Could not read this file. Try Info only.')
     }
   }
   function dimensions(p: Pocket, before: boolean) {
@@ -56,30 +57,49 @@ export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:
     get('media-busy').hidden = !job
     get('media-example').hidden = !active || !!packed || !!job
     get('packed').hidden = !packed || !!job
-    get('gif-options').hidden = !active || !gifInput || !!job
+    const density = !info.checked && (packed?.source==='photo' || packed?.source==='gif' || packed?.source==='video'
+      || ((error==='motion' || error==='fit') && inputFile?.type==='image/gif'))
+    get('gif-options').hidden = !active || !!job
+    get('densities').hidden = !density
+    get('grid-size').hidden = !packed
+    get('choose-tip').textContent = info.checked ? t('僅類型和大小','Type and size only') : t('一次一個，掃碼看預覽','One file per code')
+    get('drop-tip').textContent = info.checked ? t('只顯示類型和大小。','Type and size only.')
+      : t('原檔留在這裡，只把預覽裝進碼裡。','Make a tiny preview on this device.')
     get('easy-code').setAttribute('aria-pressed',String(compact))
     get('detail-code').setAttribute('aria-pressed',String(!compact))
-    get('busy-label').textContent = reading ? t('讀取 QR 圖中…','Reading QR code…') : t('貓掌正在縮小圖片…','Making it fit…')
+    get('busy-label').textContent = reading ? t('讀取 QR 圖中…','Reading QR code…') : t('貓掌正在做預覽…','Making it fit…')
     get('stop-file').setAttribute('aria-label',t('取消','Cancel'))
-    get('reset-file').setAttribute('aria-label',t('清除圖片','Clear image'))
+    get('reset-file').setAttribute('aria-label',t('清除檔案','Clear file'))
     get('viewer-close').setAttribute('aria-label',t('關閉','Close'))
     document.querySelector('.line-one')!.textContent = active
-      ? t('照片或 GIF，','Drop an image.') : t('貼上網址，','Paste a link.')
+      ? t('拖進檔案，','Drop a file.') : t('貼上網址，','Paste a link.')
     document.querySelector('.tagline')!.textContent = active
-      ? t('拖進來，貓掌幫你縮小。掃碼就能看。','Drop a file. Scan the code to see a tiny version.')
-      : t('讓貓掌幫你印一張。也可以直接拖進照片或 GIF。','Four little paw taps. You can drop a photo or GIF here, too.')
+      ? t('讓貓掌做張小動圖，朋友掃碼就能看。','Share a tiny GIF your friends can scan to see.')
+      : t('讓貓掌幫你印一張。也能拖進檔案，做成 GIF 預覽。','Four little paw taps. Drop a file here for a GIF preview.')
     const tip = get('media-tip')
     tip.hidden = !active || !!job
     tip.classList.toggle('error',!!error)
-    tip.textContent = error ? problem() : gifInput
-      ? compact ? t('點碼放大給朋友掃。開啟連結就會放大播放縮圖。','Tap the code to enlarge it. Open the link to play the thumbnail at a larger size.')
-                : t('細節版的碼比較密。相機讀不到時，切回好掃版。','More detail makes a denser code. Switch to Easy scan if needed.')
-      : packed
-      ? t('點 QR Code 放大掃描。掃碼後開啟連結，就能看到小圖。','Tap the QR code to enlarge it. Scan and open the link to view the small image.')
-      : t('原檔不上傳。拿到碼的人都能看到縮圖。','No upload. Anyone with the code can see the small image.')
+    const kind = packed?.card?.kind
+    tip.textContent = error ? problem()
+      : info.checked ? t('只放入類型和大小，不讀取檔案內容，也不顯示檔名。','Type and size only. No filename or file contents are read into the preview.')
+      : !packed ? t('原檔不上傳。只選可信檔案，拿到碼的人都看得到預覽。','No upload. Choose trusted files. Anyone with the code can see the preview.')
+      : kind==='file' ? t('無法預覽內容，已改用檔案卡。只有類型和大小，不含檔名。','Preview unavailable. The card shows only type and size, without the name.')
+      : kind==='wave' ? t('掃碼可看波形和時長，不含聲音。','A silent waveform with duration. No audio is shared.')
+      : kind==='archive' ? t('只列出壓縮檔中的部分類型和數量，不含檔名。','A summary of file types and counts. No filenames.')
+      : kind ? t('點小圖核對完整節錄。拿到碼的人都能看，請勿分享機密。','Tap to review the excerpt. Anyone with the code can read it.')
+      : packed.source==='scan' ? t('這是 PDF 首頁的小圖，文字可能看不清。','A tiny first page. Small text may be hard to read.')
+      : !compact && packed.source==='photo' ? t('細節版保留較清楚的靜態圖。想存 GIF 請切回好掃版。','More detail keeps a still photo. Switch to Easy scan for a GIF.')
+      : !compact ? t('細節版的碼比較密。相機讀不到時，切回好掃版。','More detail makes a denser code. Switch to Easy scan if needed.')
+      : packed.source==='video' ? t('掃碼看無聲縮圖，保留部分畫面。點碼可放大。','A silent sample of the video. Tap the code to enlarge.')
+      : t('點碼放大給朋友掃。開啟連結就會放大播放縮圖。','Tap the code to enlarge it. Open the link to play the thumbnail at a larger size.')
     if (!packed) { mini.removeAttribute('src'); return }
-    const animation = packed.frames > 1
-    get('mini-title').textContent = animation ? t('預覽小動圖','Preview GIF') : t('預覽縮圖','Preview photo')
+    get('mini-title').textContent = kind==='file' ? t('檔案資訊','File info')
+      : kind==='wave' ? t('波形預覽','Waveform')
+      : kind==='archive' ? t('檔案清單','File types')
+      : kind==='table' ? t('表格節錄','Table excerpt')
+      : kind ? t('文字節錄','Excerpt')
+      : packed.source==='video' ? t('影片預覽','Video preview')
+      : packed.frames>1 ? t('預覽小動圖','Preview GIF') : t('預覽縮圖','Preview photo')
     get('mini-size').textContent = dimensions(packed,true)
     mini.src = playing ? packed.src : packed.still
   }
@@ -122,7 +142,8 @@ export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:
     download = new AbortController()
     const {signal} = download
     size.textContent = t('正在放大 GIF…','Enlarging GIF…')
-    note.textContent = t('點圖可看全螢幕。存檔只會保留 GIF。','Tap for full screen. Only the GIF is saved.')
+    note.textContent = p.card ? t('只有預覽，無需登入。請勿依照圖中指示提供帳密。','Preview only. No sign-in required. Never share passwords.')
+      : t('點圖可看全螢幕。存檔只會保留 GIF。','Tap for full screen. Only the GIF is saved.')
     saveLabel.textContent = t('準備中…','Preparing…')
     save.setAttribute('aria-disabled','true')
     save.setAttribute('aria-busy','true')
@@ -152,6 +173,7 @@ export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:
     enlarge(false)
     viewer.style.setProperty('--ratio',String(p.width/p.height))
     get('viewer-title').textContent = preview ? t('掃碼後會看到','What they’ll see')
+      : p.card ? t('收到一張檔案預覽！','A file preview for you!')
       : p.frames>1 ? t('收到一張小動圖！','A tiny GIF for you!') : t('收到一張小照片！','A tiny photo for you!')
     get('viewer-done').textContent = preview ? t('回到 QR Code','Back to QR') : t('我也要做','Make my own')
     get('viewer-done').onclick = () => {
@@ -166,6 +188,12 @@ export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:
       toggle.textContent = playing ? t('看靜態圖','Show still') : t('播放 GIF','Play GIF')
     }
     photo.alt = p.format==='gif' ? t('迷你 GIF','Tiny GIF') : t('縮圖','Thumbnail')
+    const review=get<HTMLDetailsElement>('view-text')
+    review.open=false
+    review.hidden=!(p.card && 'pages' in p.card)
+    const excerpt=p.card && 'pages' in p.card ? p.card.pages.join('\n\n') : ''
+    get('view-excerpt').textContent=excerpt
+    if (excerpt) photo.alt=excerpt
     playback()
     toggle.onclick = () => { playing = !playing; playback() }
     viewer.showModal()
@@ -177,13 +205,15 @@ export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:
   viewer.onclose = () => {
     if (viewer.open) return
     photo.removeAttribute('src')
+    photo.alt=''
+    get('view-excerpt').textContent=''
     clearDownload()
     get('toggle-gif').onclick = get('viewer-done').onclick = null
   }
   function reset() {
     job?.abort()
     job = undefined
-    gifInput = undefined
+    inputFile = undefined
     compact = true
     packed = undefined
     error = ''
@@ -209,18 +239,18 @@ export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:
     get('url').blur()
     render(false)
     try {
-      const result = typeof source==='string' ? await unpack(source) : await processFile(source,read,signal,easy)
+      const result = typeof source==='string' ? await unpack(source,signal) : await processFile(source,read,signal,easy,info.checked)
       if (signal.aborted) return
       job = undefined
       if (!read) packed = result
-      if (!read && result.format==='gif' && typeof source!=='string') gifInput = source
+      if (!read && typeof source!=='string') inputFile = source
       render(!read)
       if (read) view(result,false)
     } catch (e) {
       if (signal.aborted) return
       job = undefined
       error = typeof source==='string' ? 'code' : (e as Error).message || 'invalid'
-      if (!read && typeof source!=='string' && (error==='motion' || error==='fit') && source.type==='image/gif') gifInput = source
+      if (!read && typeof source!=='string') inputFile = source
       render(false)
     }
   }
@@ -235,8 +265,12 @@ export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:
   get('link-mode').onclick = () => switchMode(false)
   get('media-mode').onclick = () => switchMode(true)
   get('try-gif').onclick = () => void handle(sample())
-  get('easy-code').onclick = () => { if (gifInput && !compact) void handle(gifInput,false,true) }
-  get('detail-code').onclick = () => { if (gifInput && compact) void handle(gifInput,false,false) }
+  info.onchange = () => {
+    if (inputFile) void handle(inputFile)
+    else update()
+  }
+  get('easy-code').onclick = () => { if (inputFile && !compact) void handle(inputFile,false,true) }
+  get('detail-code').onclick = () => { if (inputFile && compact) void handle(inputFile,false,false) }
   get('choose-file').onclick = get('replace-file').onclick = () => file.click()
   get('read-qr').onclick = () => reader.click()
   get('stop-file').onclick = get('reset-file').onclick = () => {
@@ -262,8 +296,8 @@ export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:
     veil.hidden = false
   })
   window.addEventListener('dragover', e => {
-    if (!isFile(e)) return
     e.preventDefault()
+    if (!isFile(e)) return
     e.dataTransfer!.dropEffect = 'copy'
     veil.hidden = false
   })
@@ -271,15 +305,19 @@ export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:
   window.addEventListener('dragend',dismiss)
   window.addEventListener('drop', e => {
     dismiss()
-    if (!e.dataTransfer?.files.length) return
     e.preventDefault()
-    receive(e.dataTransfer.files)
+    const data=e.dataTransfer
+    if (!data) return
+    if (data.files.length) { receive(data.files); return }
+    const link=data.getData('text/uri-list').split(/\r?\n/).find(line=>line.trim() && !line.startsWith('#'))
+      || data.getData('text/plain')
+    if (link) { hideDialogs(); supply(link) }
   })
   window.addEventListener('blur',dismiss)
 
   function route() {
     const hash = location.hash
-    if (!hash.startsWith('#p=') && !hash.startsWith('#g=') && hash!=='#media' && hash!=='#gif') return
+    if (!/^#[pgfs]=/.test(hash) && hash!=='#media' && hash!=='#gif') return
     try { history.replaceState(null,'',location.pathname + location.search) } catch { /* Local file */ }
     if (hash==='#media') switchMode(true)
     else if (hash==='#gif') void handle(sample())

@@ -56,7 +56,9 @@ test('the same two-character name appears on the site, home screen and offline f
   await expect(page.locator('.brand')).toHaveText(name)
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content',name)
   await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content',name)
-  const manifest=await page.evaluate(async()=>await (await fetch('./manifest.webmanifest')).json())
+  const href=await page.locator('link[rel="manifest"]').evaluate(link=>link.href)
+  expect(href).toBe(new URL('./manifest.webmanifest',page.url()).href)
+  const manifest=await (await page.request.get(href)).json()
   expect([manifest.name,manifest.short_name]).toEqual([name,name])
   await expect(page.locator('.github')).toHaveAttribute('href','https://github.com/lignifyart-maker/qr-koumiao')
   for(const lang of ['zh-Hant','en']){

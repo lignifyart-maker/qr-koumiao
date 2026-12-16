@@ -1,7 +1,11 @@
 import { GifReader } from 'omggif'
 import { MAX_BYTES } from './qr'
 import { digits, restoreGif } from './compact'
-import { enlargeGif, type GifResult } from './gif'
+import { enlargeGif, renderGif, type GifResult } from './gif'
+import { drawCard, fileCard, packCard, readCard, type Card } from './file-card'
+import { animatePhoto, imageSample, localMediaType, sampleMedia, type Samples } from './file-media'
+import { documentCard, isDocument } from './documents'
+import { pdfPreview } from './pdf-reader'
 import type { MediaJob } from './media-worker'
 
 declare const PUBLIC_HOME: string
@@ -11,11 +15,13 @@ declare const SAMPLE_GIF: string
 export type Pocket = {
   src: string; payload: string; format: string; width: number; height: number
   frames: number; originalFrames: number; bytes: number
-  still: string
+  still: string; card?:Card; ready?:boolean; source?:'photo'|'video'|'gif'|'scan'
 }
 const home = location.protocol === 'file:' ? PUBLIC_HOME : new URL('./',location.href).href
 const prefix = home + '#p='
 const gifPrefix = home + 'v.html#g='
+const cardPrefix = home + 'f.html#f='
+const stillPrefix = home + 'f.html#s='
 // Version 10-M fits 213 bytes. Reserve the second segment header and the
 // small rounding overhead for numeric mode. 155 bytes are at most 374 digits.
 const gifLimit = Math.min(155,213-new TextEncoder().encode(gifPrefix).length-3)
@@ -24,7 +30,11 @@ const gifLimit = Math.min(155,213-new TextEncoder().encode(gifPrefix).length-3)
 const limit = Math.floor((Math.min(2000, MAX_BYTES) - new TextEncoder().encode(prefix).length) * 3 / 4)
 const maxFile = 32 * 1024 * 1024
 const from64 = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0))
-const base64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes))
+function base64(bytes: Uint8Array) {
+  let output=''
+  for (let i=0;i<bytes.length;i+=24576) output+=btoa(String.fromCharCode(...bytes.subarray(i,i+24576)))
+  return output
+}
 export const sample = () => new File([from64(SAMPLE_GIF)],'paw.gif',{type:'image/gif'})
 
 function run<T>(job: MediaJob, signal: AbortSignal) {
@@ -55,6 +65,7 @@ function run<T>(job: MediaJob, signal: AbortSignal) {
 
 export async function gifDownload(p: Pocket, signal: AbortSignal) {
   const decode = () => from64(p.src.slice(p.src.indexOf(',')+1))
+  if (p.ready) return {blob:new Blob([decode()],{type:'image/gif'}),width:p.width,height:p.height}
   const {bytes,width,height} = await run<ReturnType<typeof enlargeGif>>({kind:'enlarge',data:decode()},signal)
     .catch(error=>{
       // Some embedded viewers prohibit blob workers. This path is bounded
@@ -98,10 +109,33 @@ async function load(src: string) {
   return img
 }
 
-// Accept only small, recognized raster formats. Never navigate to a decoded
-// URL or inject it into HTML. Also read photos from the original offline demo.
-export async function unpack(payload: string): Promise<Pocket> {
+// Render the validated drawing instructions, never the dropped document.
+// The same code path runs on both sides so the sender can review the result.
+async function renderPreview(payload:string, type:string, value:string, signal:AbortSignal):Promise<Pocket> {
+  const card = type==='f' ? readCard(value) : undefined
+  const draw = () => card ? drawCard(card) : animatePhoto(restoreGif(value))
+  const samples = draw()
+  const {width,height,delays} = samples
+  const canvas = document.createElement('canvas')
+  canvas.width=width
+  canvas.height=height
+  const first=new Uint8ClampedArray(samples.data.buffer as ArrayBuffer,0,width*height*4)
+  canvas.getContext('2d')!.putImageData(new ImageData(first,width,height),0,0)
+  const still=canvas.toDataURL()
+  const {bytes}=await run<ReturnType<typeof renderGif>>({kind:'render',...samples},signal).catch(error=>{
+    if (signal.aborted || error.message!=='worker') throw error
+    return renderGif(samples.data.byteLength ? samples.data : draw().data,width,height,delays)
+  })
+  return {payload,card,still,width,height,format:'gif',ready:true,frames:delays.length,originalFrames:delays.length,
+    bytes:bytes.length,src:'data:image/gif;base64,'+base64(bytes)}
+}
+
+// Never navigate to a decoded URL or insert it into HTML. Support older
+// links as well as the new compact file and photo formats.
+export async function unpack(payload: string, signal=new AbortController().signal): Promise<Pocket> {
   if (payload.length > MAX_BYTES) throw Error('code')
+  const preview = /^https?:\/\/[^#\s]+#([fs])=([0-9]{1,600})$/.exec(payload)
+  if (preview) return renderPreview(payload,preview[1],preview[2],signal)
   const old = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(payload)
   const code = /^https?:\/\/[^#\s]+#p=([\w-]+)$/.exec(payload)?.[1]
   const compact = /^https?:\/\/[^#\s]+#g=([0-9]{1,600})$/.exec(payload)?.[1]
@@ -193,7 +227,25 @@ function fitPhoto(photo: HTMLImageElement) {
   throw Error('fit')
 }
 
-export async function processFile(file: File, read: boolean, signal: AbortSignal, compact = true): Promise<Pocket> {
+async function samplesToPocket(samples:Samples,signal:AbortSignal,compact:boolean):Promise<Pocket> {
+  if (compact && gifLimit<48) throw Error('fit')
+  const moving=samples.delays.length>1
+  const first=moving ? samples.data.slice(0,samples.width*samples.height*4) : undefined
+  let gif:GifResult
+  try {
+    gif=await run<GifResult>({kind:'samples',...samples,compact,limit:compact?gifLimit:limit},signal)
+  } catch (e) {
+    if (!first || signal.aborted || (e as Error).message!=='motion') throw e
+    return samplesToPocket({...samples,data:first,delays:[100]},signal,true)
+  }
+  const link=compact ? (moving?gifPrefix:stillPrefix)+digits(gif.bytes)
+    : prefix+base64(gif.bytes).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
+  const result=await unpack(link,signal)
+  if (moving) result.originalFrames=gif.originalFrames
+  return result
+}
+
+async function imageFile(file: File, read: boolean, signal: AbortSignal, compact: boolean): Promise<Pocket> {
   if (file.size>maxFile) throw Error('large')
   if (limit<64 && !read) throw Error('fit')
   const bytes = new Uint8Array(await file.arrayBuffer())
@@ -205,7 +257,7 @@ export async function processFile(file: File, read: boolean, signal: AbortSignal
     if (compact && gifLimit<48) throw Error('fit')
     const gif = await run<GifResult>({kind:'gif',data:bytes,limit:compact ? gifLimit : limit,compact},signal)
     if (compact) {
-      const pocket = await unpack(gifPrefix+digits(gif.bytes))
+      const pocket = await unpack(gifPrefix+digits(gif.bytes),signal)
       pocket.originalFrames = gif.originalFrames
       return pocket
     }
@@ -248,13 +300,67 @@ export async function processFile(file: File, read: boolean, signal: AbortSignal
         ctx.drawImage(image,0,0,width,height)
         const {data} = ctx.getImageData(0,0,width,height)
         const code = await run<string>({kind:'read',data,width,height},signal)
-        try { return await unpack(code) } catch { throw Error('code') }
+        try { return await unpack(code,signal) } catch { throw Error('code') }
       }
+      if (compact) return samplesToPocket(imageSample(image),signal,true)
       result = fitPhoto(image)
     } finally { URL.revokeObjectURL(url) }
   }
   const encoded = base64(result).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
-  const pocket = await unpack(prefix+encoded)
+  const pocket = await unpack(prefix+encoded,signal)
   pocket.originalFrames = count
   return pocket
+}
+
+const images = new Set(['GIF','JPG','JPEG','JFIF','PNG','WEBP'])
+const media = new Set(['MP4','M4V','MOV','WEBM','MKV','OGV','WAV','WAVE','OGG','OGA','OPUS','FLAC','M4A','MP3','AAC'])
+export async function processFile(file: File, read: boolean, signal: AbortSignal, compact=true, infoOnly=false): Promise<Pocket> {
+  if (read) return imageFile(file,true,signal,compact)
+  const info=fileCard(file)
+  const {label}=info
+  const show=(card:Card)=>unpack(cardPrefix+packCard(card,gifLimit),signal)
+  // In info-only mode do not even read a header or ask the browser to decode.
+  if (infoOnly || !file.size) return show(info)
+  if (/^(?:\.env(?:\.|$)|\.?credentials?\.|\.?secrets?\.|\.?passwords?\.|id_(?:rsa|ed25519)\b)/i.test(file.name)) return show(info)
+  if (images.has(label) || (label==='FILE' && /^image\/(gif|jpeg|png|webp)$/.test(file.type))) {
+    if (file.size>maxFile) return show(info)
+    let pocket:Pocket
+    try { pocket=await imageFile(file,false,signal,compact) }
+    catch (err) {
+      if (!signal.aborted && ['animated','large'].includes((err as Error).message)) return show(info)
+      throw err
+    }
+    pocket.source=pocket.ready || pocket.format!=='gif' ? 'photo' : 'gif'
+    return pocket
+  }
+  if (!isDocument(label) && label!=='PDF' && !media.has(label)) return show(info)
+  try {
+    let preview:Card|Samples
+    if (isDocument(label)) preview=await documentCard(file,signal)
+    else {
+      const header=String.fromCharCode(...new Uint8Array(await file.slice(0,64).arrayBuffer()))
+      signal.throwIfAborted()
+      if (label==='PDF' && header.startsWith('%PDF-')) preview=await pdfPreview(file,signal)
+      else {
+        const mime=localMediaType(label,header)
+        if (!mime) return show(info)
+        preview=await sampleMedia(file,label,mime,signal)
+      }
+    }
+    signal.throwIfAborted()
+    if ('data' in preview) {
+      const result=await samplesToPocket(preview,signal,label==='PDF' || compact)
+      result.source=label==='PDF' ? 'scan' : 'video'
+      return result
+    }
+    // A last check for common credential markers. It cannot detect all
+    // private data. The sender must still review the entire excerpt.
+    if ('pages' in preview && preview.pages.some(value=>
+      /-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:password|passwd|secret|api[_ -]?key|access[_ -]?token|密碼|金鑰)\s*["']?\s*[:=：]|authorization\s*:\s*bearer\b/i.test(value)
+    )) return show(info)
+    return await show(preview)
+  } catch (err) {
+    if (signal.aborted) throw err
+    return show(info)
+  }
 }

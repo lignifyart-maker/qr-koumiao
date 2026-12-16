@@ -32,7 +32,7 @@ export function parseLink(raw: string): LocalLink | Problem {
 export function makePrint(link: LocalLink, canvas: HTMLCanvasElement): Print {
   // Explicit numeric mode keeps the decimal GIF data compact. Never convert
   // the digits to a JS number or modify how ordinary URLs are spelled.
-  const compact = /^(https?:\/\/[^#\s]+#g=)([0-9]{1,600})$/.exec(link.payload)
+  const compact = /^(https?:\/\/[^#\s]+#[gfs]=)([0-9]{1,600})$/.exec(link.payload)
   const parts: QRCodeSegment[] = compact
     ? [{mode:'byte',data:new TextEncoder().encode(compact[1])},{mode:'numeric',data:compact[2]}]
     : [{mode:'byte',data:new TextEncoder().encode(link.payload)}]

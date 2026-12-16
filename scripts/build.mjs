@@ -18,6 +18,14 @@ const settings = {
   write:false, target:['es2020','safari15'], legalComments:'none'
 }
 const worker = await build({...settings,entryPoints:['src/media-worker.ts']})
+const maps = ['Adobe-CNS1-UCS2','Adobe-GB1-UCS2',...['UniCNS-UCS2','UniCNS-UTF16','UniGB-UCS2',
+  'UniGB-UTF16','B5pc','ETen-B5','GBK-EUC'].flatMap(k=>[k+'-H',k+'-V'])]
+const cmapData = Object.fromEntries(maps.map(k=>[k+'.bcmap',readFileSync('node_modules/pdfjs-dist/cmaps/'+k+'.bcmap').toString('base64')]))
+const pdf = await build({...settings,entryPoints:['src/pdf-worker.mjs'],target:'es2022',
+  define:{'import.meta.url':'"about:blank"',PDF_CMAPS:JSON.stringify(cmapData)},
+  external:['node:*','@napi-rs/canvas'],legalComments:'inline'})
+const reader=pdf.outputFiles[0].text
+put('pdf-reader.js',reader)
 const bundle = await build({
   ...settings, entryPoints: ['src/app.ts'],
   define: {
@@ -27,6 +35,8 @@ const bundle = await build({
   }
 })
 const js = bundle.outputFiles[0].text
+const inlineJS=js.replace(/<\/script/gi,'<\\/script')
+const scriptHash=createHash('sha256').update(inlineJS).digest('base64')
 const css = ['style','layout','media'].map(file=>text('src/'+file+'.css')).join('\n')
 put('app.js', js)
 put('app.css', css)
@@ -43,10 +53,15 @@ for (const size of [180,192,512]) {
 put('manifest.webmanifest',JSON.stringify({
   name:'QR口苗', short_name:'QR口苗', id:'./', scope:'./', start_url:'./',
   display:'standalone', theme_color:'#fff9ed', background_color:'#fff9ed',
-  description:'Paste a link or drop a photo or animated GIF to make a QR code on your device.',
+  description:'Paste a link or drop a file for a QR code with a tiny local preview.',
   icons:[192,512].map(n=>({src:'./icon-'+n+'.png',sizes:n+'x'+n,type:'image/png'}))
 },null,2))
-let html=text('src/index.html')
+// Only the shipped application can run scripts. The app has no upload,
+// external preview or form endpoint. File content is drawn as pixels.
+const policy="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; "+
+  "script-src 'self' 'sha256-"+scriptHash+"'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; "+
+  "worker-src 'self' blob:; img-src 'self' data: blob:; media-src blob:; manifest-src 'self'; connect-src 'none'"
+let html=text('src/index.html').replace('<meta charset="utf-8">',s=>s+'\n  <meta http-equiv="Content-Security-Policy" content="'+policy+'">')
 for(const fragment of ['icons','kitten','paper','paws','sample','logo']){
   const svg = fragment==='logo'
     ? icon.replace(/<rect [^>]*\/>/,'').replace('<svg ','<svg aria-hidden="true" ')
@@ -63,6 +78,8 @@ const licenses = [
   ['dijkstrajs', 'node_modules/dijkstrajs/LICENSE.md'],
   ['gifenc', 'node_modules/gifenc/LICENSE.md'],
   ['jsQR', 'node_modules/jsqr/LICENSE'],
+  ['PDF.js', 'node_modules/pdfjs-dist/LICENSE'],
+  ['Adobe CMaps', 'node_modules/pdfjs-dist/cmaps/LICENSE'],
   ['omggif', 'node_modules/omggif/omggif.js'],
   ['Fredoka', 'node_modules/@fontsource-variable/fredoka/LICENSE'],
   ['Chiron GoRound TC (character subset)', 'assets/Chiron-OFL.txt']
@@ -78,8 +95,9 @@ const standalone = html
   .replace('./icon.svg',()=>asData('icon.svg','image/svg+xml'))
   .replace('<link rel="stylesheet" href="./app.css">',()=>'<style>'+inlineCSS+'</style>')
   .replace('<script src="./app.js" defer></script>','')
-  .replace('</body>',()=>'<template id="licenses">'+licenses.replaceAll('&','&amp;').replaceAll('<','&lt;')+
-    '</template><script>'+js.replace(/<\/script/gi,'<\\/script')+'</script></body>')
+  .replace('</body>',()=>'<template id="pdf-source">'+Buffer.from(reader).toString('base64')+
+    '</template><template id="licenses">'+licenses.replaceAll('&','&amp;').replaceAll('<','&lt;')+
+    '</template><script>'+inlineJS+'</script></body>')
 writeFileSync('release/qr-koumiao.html',standalone)
 const template = text('src/sw.js')
 const hash = createHash('sha256').update(template)
@@ -90,9 +108,11 @@ put('sw.js',template.replace('__VERSION__', version).replace('__ASSETS__', JSON.
 // Older installed versions may serve an app.js without the compact decoder.
 // This new path can open any #g= payload on that very first scan. Updated
 // service workers reuse the cached index for it without caching a second app.
-put('v.html',html.replace('<script src="./app.js" defer></script>','')
+const viewer=html.replace('<script src="./app.js" defer></script>','')
   .replace('<link rel="stylesheet" href="./app.css">',()=>'<style>'+css+'</style>')
-  .replace('</body>',()=>'<script>'+js.replace(/<\/script/gi,'<\\/script')+'</script></body>'))
+  .replace('</body>',()=>'<script>'+inlineJS+'</script></body>')
+put('v.html',viewer)
+put('f.html',viewer)
 put('.nojekyll','')
 if (existsSync('media/preview.png')) put('preview.png',readFileSync('media/preview.png'))
 for(const [file,data] of files) writeFileSync('dist/'+file,data)

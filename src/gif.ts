@@ -211,14 +211,21 @@ export function enlargeGif(data: Uint8Array) {
   const size = width*height
   const rgba = new Uint8Array(size*4*frames.length)
   frames.forEach(({pixels},i) => enlargeFrame(pixels,w,h,rgba.subarray(i*size*4),width,height))
+  const delays=frames.map((_,i)=>reader.frameInfo(i).delay)
+  return renderGif(rgba,width,height,delays,reader.loopCount() ?? -1,frames)
+}
+
+export function renderGif(rgba: Uint8Array, width: number, height: number, delays: number[], repeat=0, frames: Frame[]=[]) {
+  const size=width*height
+  if (width<1 || height<1 || width>340 || height>340 || !delays.length || delays.length>16 ||
+      rgba.length!==4*size*delays.length) throw Error('invalid')
   const palette = downloadPalette(rgba,frames)
   dither(rgba,width,height)
   const indexed = applyPalette(rgba,palette,'rgb565')
   const encoder = GIFEncoder()
-  const repeat = reader.loopCount() ?? -1
-  for (let i=0; i<frames.length; i++) {
+  for (let i=0; i<delays.length; i++) {
     encoder.writeFrame(indexed.subarray(i*size,(i+1)*size),width,height,{
-      palette:i===0 ? palette : undefined, delay:reader.frameInfo(i).delay*10, repeat, dispose:1
+      palette:i===0 ? palette : undefined, delay:delays[i]*10, repeat, dispose:1
     })
   }
   encoder.finish()
@@ -268,7 +275,17 @@ function encode(frames: Frame[], palette: number[], w: number, h: number, max: n
 export function fitGif(data: Uint8Array, max: number, compact = false): GifResult {
   const reader = new GifReader(data)
   const {w,h,frames} = compose(reader,data)
-  const originalFrames = reader.numFrames()
+  return fitFrames(frames,w,h,reader.width,reader.height,reader.numFrames(),max,compact)
+}
+
+export function fitSamples(rgba: Uint8Array, w:number, h:number, delays:number[], max:number, compact:boolean) {
+  const size=w*h*4
+  if (w<1 || h<1 || w>side || h>side || !delays.length || delays.length>frameLimit || rgba.length!==size*delays.length) throw Error('invalid')
+  const frames=delays.map((delay,i)=>({pixels:rgba.slice(i*size,(i+1)*size),delay}))
+  return fitFrames(frames,w,h,w,h,frames.length,max,compact)
+}
+
+function fitFrames(frames:Frame[],w:number,h:number,sourceWidth:number,sourceHeight:number,originalFrames:number,max:number,compact:boolean):GifResult {
   const animated = originalFrames > 1
   const counts = [...new Set([frames.length,12,10,8,6,5,4,3,2].filter(n => n <= frames.length))]
   const levels = counts.map(n => reduce(frames,n))
@@ -285,7 +302,7 @@ export function fitGif(data: Uint8Array, max: number, compact = false): GifResul
   const encodeFrames = compact ? packFrames : encode
   // Compare actual encodings. Balance spatial detail with motion and color.
   for (const edge of sizes) {
-    const [width,height] = dimensions(reader.width,reader.height,edge)
+    const [width,height] = dimensions(sourceWidth,sourceHeight,edge)
     const reduced = new Map(frames.map(({pixels}) => [pixels,shrink(pixels,w,h,width,height)]))
     const tiny = compact && width<w && height<h
     if (tiny) for (const pixels of reduced.values()) sharpen(pixels,width,height)

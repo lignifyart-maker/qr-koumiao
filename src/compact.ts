@@ -8,7 +8,7 @@ export type Frame = { pixels: Uint8Array; delay: number }
 export function digits(bytes: Uint8Array) {
   return BigInt('0x1'+Array.from(bytes,v=>v.toString(16).padStart(2,'0')).join('')).toString()
 }
-function unpackDigits(text: string) {
+export function unpackDigits(text: string) {
   if (!/^[1-9][0-9]{1,599}$/.test(text)) throw Error('code')
   const hex = BigInt(text).toString(16)
   if (hex[0]!=='1' || !(hex.length&1)) throw Error('code')
@@ -16,7 +16,7 @@ function unpackDigits(text: string) {
   for (let i=0; i<data.length; i++) data[i] = parseInt(hex.slice(i*2+1,i*2+3),16)
   return data
 }
-function checksum(bytes: Uint8Array) {
+export function checksum(bytes: Uint8Array) {
   let a=0, b=0
   for (const byte of bytes) { a = (a+byte)%255; b = (b+a)%255 }
   return (a<<8) | b
