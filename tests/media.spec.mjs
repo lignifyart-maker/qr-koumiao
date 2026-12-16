@@ -5,6 +5,7 @@ import jsQR from 'jsqr'
 import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { sampleGif } from '../scripts/pocket-demo.mjs'
+import { restoreGif } from '../src/compact.ts'
 
 const heart = Buffer.from(sampleGif())
 const asset = {name:'heart.gif',mimeType:'image/gif',buffer:heart}
@@ -45,10 +46,13 @@ async function extract(page) {
   const code=jsQR(new Uint8ClampedArray(img.data),img.width,img.height,{inversionAttempts:'dontInvert'})
   expect(code).toBeTruthy()
   expect(code.data.length).toBeLessThanOrEqual(2000)
-  expect(code.data).toMatch(/^https?:\/\/[^?#]+#p=[\w-]+$/)
-  const bytes=Buffer.from(code.data.split('#p=')[1],'base64url')
+  expect(code.data).toMatch(/^https?:\/\/[^?#]+(?:#p=[\w-]+|v\.html#g=[1-9]\d{1,599})$/)
+  const digits=code.data.split('#g=')[1]
+  const side=17+4*code.version
+  if(digits) expect(side).toBeLessThanOrEqual(57)
+  const bytes=digits ? Buffer.from(restoreGif(digits)) : Buffer.from(code.data.split('#p=')[1],'base64url')
   const src=await page.locator('#mini').getAttribute('src')
-  return {url:code.data,bytes,data,src}
+  return {url:code.data,bytes,data,src,side}
 }
 function inspect(bytes) {
   const reader=new GifReader(bytes)
@@ -71,7 +75,7 @@ test('a drop on the link page produces a real animated GIF, visible to a fresh r
   expect(await send(page)).toEqual([true,true,true])
   const {url,bytes,src}=await extract(page)
   expect(network).toEqual([])
-  expect(url.startsWith(baseURL+'#p=')).toBe(true)
+  expect(url.startsWith(baseURL+'v.html#g=')).toBe(true)
   expect(bytes.length).toBeLessThan(heart.length)
   expect(src).toBe('data:image/gif;base64,'+bytes.toString('base64'))
   const gif=inspect(bytes)
@@ -92,7 +96,7 @@ test('a drop on the link page produces a real animated GIF, visible to a fresh r
     await p.goto(url)
     await expect(p.locator('#viewer')).toBeVisible()
     await expect(p.locator('#view-image')).toHaveAttribute('src',src)
-    expect(p.url()).toBe(baseURL)
+    expect(p.url()).toBe(baseURL+'v.html')
     expect(requests.every(u=>u.startsWith(baseURL) && !/[?#]/.test(u))).toBe(true)
     expect(await p.evaluate(()=>JSON.stringify(localStorage))).not.toContain('R0lG')
     const saved=await download(p,'#save-media')
@@ -112,7 +116,7 @@ test('offline files generate a public viewer link and recover the GIF from the P
   await page.locator('#media-mode').click()
   await page.locator('#media-file').setInputFiles(asset)
   const {url,data,src}=await extract(page)
-  expect(url).toMatch(/^https:\/\/[^/]+\.github\.io\/.*#p=/)
+  expect(url).toMatch(/^https:\/\/[^/]+\.github\.io\/.*v\.html#g=/)
   const reader=await context.newPage()
   await reader.goto(offline)
   await reader.locator('#media-mode').click()
@@ -120,6 +124,47 @@ test('offline files generate a public viewer link and recover the GIF from the P
   await expect(reader.locator('#view-image')).toHaveAttribute('src',src)
   await expect(reader.locator('#viewer')).toBeVisible()
   expect(network).toEqual([])
+})
+
+test('the same file can switch densities, old links play and a replacement starts in easy mode',async({page,context})=>{
+  await page.goto('./')
+  await send(page)
+  const easy=await extract(page)
+  await expect(page.locator('#easy-code')).toHaveAttribute('aria-pressed','true')
+  await expect(page.locator('#grid-size')).toContainText(easy.side+' × '+easy.side)
+  await page.locator('#detail-code').click()
+  const detailed=await extract(page)
+  expect(detailed.url).toContain('#p=')
+  expect(detailed.side).toBeGreaterThan(easy.side)
+  expect(inspect(detailed.bytes).frames.length).toBe(9)
+  await expect(page.locator('#detail-code')).toHaveAttribute('aria-pressed','true')
+  const recipient=await context.newPage()
+  await recipient.goto(detailed.url)
+  await expect(recipient.locator('#view-image')).toHaveAttribute('src',detailed.src)
+  await recipient.close()
+  await page.locator('#easy-code').click()
+  expect((await extract(page)).url).toBe(easy.url)
+  await page.locator('#detail-code').click()
+  await expect(page.locator('#packed')).toBeVisible()
+  await page.locator('#media-file').setInputFiles('media/demo.gif')
+  const next=await extract(page)
+  expect(next.url).toContain('#g=')
+  expect(next.url).not.toEqual(easy.url)
+  expect(next.src).not.toEqual(easy.src)
+  await expect(page.locator('#easy-code')).toHaveAttribute('aria-pressed','true')
+})
+
+test('truncated and corrupt easy-scan links show an error instead of someone else’s animation',async({page,context})=>{
+  await page.goto('./#gif')
+  const {url}=await extract(page)
+  for(const bad of [url.slice(0,-1),url.slice(0,-1)+(url.endsWith('0')?'1':'0'),url+'1'.repeat(600),url+'X']) {
+    const p=await context.newPage()
+    await p.goto(bad)
+    await expect(p.locator('#media-tip')).toContainText('讀不到小圖')
+    await expect(p.locator('#viewer')).toBeHidden()
+    await expect(p.locator('#actions')).toBeHidden()
+    await p.close()
+  }
 })
 
 test('very detailed photographs are resized, preserving orientation and aspect',async({page})=>{
@@ -244,7 +289,7 @@ test('dropping a large moving GIF on the URL field samples frames and keeps real
   await expect(page.locator('#drop-veil')).toBeHidden()
   await page.locator('#replace-file').click()
   await page.locator('#media-file').setInputFiles(asset)
-  await expect(page.locator('#mini-size')).not.toContainText('→')
+  await expect(page.locator('#mini-size')).toContainText('9 →')
   await page.locator('#caption').click()
   await expect(page.locator('#scan-view')).toBeVisible()
 })
@@ -278,4 +323,36 @@ test('touch layouts keep file controls and the enlarged image inside the viewpor
   await page.setViewportSize({width:390,height:844})
   await page.locator('.print').click()
   await expect(page.locator('#scan-image')).toBeInViewport({ratio:.99})
+})
+
+test('the recipient sees a smooth large image and can fill the screen without changing the file',async({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('./#gif')
+  const {url,src,bytes}=await extract(page)
+  await page.goto(url)
+  const photo=page.locator('#view-image'), zoom=page.locator('#view-zoom')
+  await expect(photo).toHaveAttribute('src',src)
+  await expect(photo).toHaveCSS('image-rendering','auto')
+  await expect(photo).toBeInViewport({ratio:.99})
+  await expect(page.locator('#viewer')).toBeVisible()
+  await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.animationName==='enter').map(a=>a.finished)))
+  expect((await photo.boundingBox()).width).toBeGreaterThan(330)
+  await zoom.click()
+  await expect(zoom).toHaveAttribute('aria-pressed','true')
+  for (const [width,height] of [[390,844],[320,568],[844,390],[1280,720]]) {
+    await page.setViewportSize({width,height})
+    await expect(photo).toHaveCSS('object-fit','contain')
+    await expect(photo).toBeInViewport({ratio:.99})
+    const box=await photo.boundingBox()
+    expect(box.width).toBeGreaterThanOrEqual(width-1)
+    expect(box.height).toBeGreaterThanOrEqual(height-1)
+    await expect(photo).toHaveAttribute('src',src)
+  }
+  await page.keyboard.press('Escape')
+  await expect(zoom).toHaveAttribute('aria-pressed','false')
+  await expect(page.locator('#viewer')).toBeVisible()
+  await zoom.click()
+  await photo.click()
+  await expect(zoom).toHaveAttribute('aria-pressed','false')
+  expect((await download(page,'#save-media')).equals(bytes)).toBe(true)
 })

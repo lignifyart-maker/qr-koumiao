@@ -87,6 +87,12 @@ const paths = [...files.keys()].filter(k=>k!=='licenses.txt')
 for (const file of paths) hash.update(file).update(files.get(file))
 const version = hash.digest('hex').slice(0,16)
 put('sw.js',template.replace('__VERSION__', version).replace('__ASSETS__', JSON.stringify(paths)))
+// Older installed versions may serve an app.js without the compact decoder.
+// This new path can open any #g= payload on that very first scan. Updated
+// service workers reuse the cached index for it without caching a second app.
+put('v.html',html.replace('<script src="./app.js" defer></script>','')
+  .replace('<link rel="stylesheet" href="./app.css">',()=>'<style>'+css+'</style>')
+  .replace('</body>',()=>'<script>'+js.replace(/<\/script/gi,'<\\/script')+'</script></body>'))
 put('.nojekyll','')
 if (existsSync('media/preview.png')) put('preview.png',readFileSync('media/preview.png'))
 for(const [file,data] of files) writeFileSync('dist/'+file,data)

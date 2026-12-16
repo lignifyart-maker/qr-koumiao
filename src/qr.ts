@@ -1,4 +1,4 @@
-import { create } from 'qrcode'
+import { create, type QRCodeSegment } from 'qrcode'
 
 export type LocalLink = { payload: string; host: string }
 export type Print = LocalLink & { canvas: HTMLCanvasElement; png: Promise<Blob>; svg: Blob; cells: number }
@@ -30,7 +30,13 @@ export function parseLink(raw: string): LocalLink | Problem {
 
 /** All formats use the same matrix, with 4 unmarked modules on every side. */
 export function makePrint(link: LocalLink, canvas: HTMLCanvasElement): Print {
-  const { modules } = create([{ mode: 'byte', data: new TextEncoder().encode(link.payload) }], { errorCorrectionLevel: 'M' })
+  // Explicit numeric mode keeps the decimal GIF data compact. Never convert
+  // the digits to a JS number or modify how ordinary URLs are spelled.
+  const compact = /^(https?:\/\/[^#\s]+#g=)([0-9]{1,600})$/.exec(link.payload)
+  const parts: QRCodeSegment[] = compact
+    ? [{mode:'byte',data:new TextEncoder().encode(compact[1])},{mode:'numeric',data:compact[2]}]
+    : [{mode:'byte',data:new TextEncoder().encode(link.payload)}]
+  const { modules } = create(parts, { errorCorrectionLevel: 'M' })
   const cells = modules.size + 8
   const unit = Math.ceil(1024 / cells)
   const pixels = cells * unit

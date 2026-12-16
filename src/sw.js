@@ -22,7 +22,7 @@ self.addEventListener('fetch', event => {
   const path = new URL(event.request.url)
   path.hash = ''
   path.search = ''
-  const target = path.href === scope ? scope + 'index.html' : path.href
+  const target = path.href === scope || path.href === scope+'v.html' ? scope + 'index.html' : path.href
   if (!assets.includes(target)) return
   event.respondWith((async () => {
     const cache = await caches.open(version)

@@ -6,6 +6,7 @@ const file = get<HTMLInputElement>('media-file')
 const reader = get<HTMLInputElement>('qr-file')
 const viewer = get<HTMLDialogElement>('viewer')
 const photo = get<HTMLImageElement>('view-image')
+const zoom = get<HTMLButtonElement>('view-zoom')
 const mini = get<HTMLImageElement>('mini')
 const veil = get('drop-veil')
 const reduced = matchMedia('(prefers-reduced-motion:reduce)')
@@ -16,6 +17,8 @@ export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:
   let job: AbortController | undefined
   let error = ''
   let playing = !reduced.matches
+  let gifInput: File | undefined
+  let compact = true
 
   function problem() {
     switch (error) {
@@ -50,6 +53,9 @@ export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:
     get('media-busy').hidden = !job
     get('media-example').hidden = !active || !!packed || !!job
     get('packed').hidden = !packed || !!job
+    get('gif-options').hidden = !active || !gifInput || !!job
+    get('easy-code').setAttribute('aria-pressed',String(compact))
+    get('detail-code').setAttribute('aria-pressed',String(!compact))
     get('busy-label').textContent = reading ? t('讀取 QR 圖中…','Reading QR code…') : t('貓掌正在縮小圖片…','Making it fit…')
     get('stop-file').setAttribute('aria-label',t('取消','Cancel'))
     get('reset-file').setAttribute('aria-label',t('清除圖片','Clear image'))
@@ -62,7 +68,10 @@ export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:
     const tip = get('media-tip')
     tip.hidden = !active || !!job
     tip.classList.toggle('error',!!error)
-    tip.textContent = error ? problem() : packed
+    tip.textContent = error ? problem() : gifInput
+      ? compact ? t('點碼放大給朋友掃。開啟連結就會放大播放縮圖。','Tap the code to enlarge it. Open the link to play the thumbnail at a larger size.')
+                : t('細節版的碼比較密。相機讀不到時，切回好掃版。','More detail makes a denser code. Switch to Easy scan if needed.')
+      : packed
       ? t('點 QR Code 放大掃描。掃碼後開啟連結，就能看到小圖。','Tap the QR code to enlarge it. Scan and open the link to view the small image.')
       : t('原檔不上傳。拿到碼的人都能看到縮圖。','No upload. Anyone with the code can see the small image.')
     if (!packed) { mini.removeAttribute('src'); return }
@@ -72,7 +81,21 @@ export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:
     mini.src = playing ? packed.src : packed.still
   }
 
+  function enlarge(expanded: boolean) {
+    viewer.classList.toggle('expanded',expanded)
+    zoom.setAttribute('aria-pressed',String(expanded))
+    zoom.setAttribute('aria-label',expanded ? t('縮小圖片','Shrink image') : t('放大圖片','Enlarge image'))
+    viewer.scrollTop = 0
+  }
+  zoom.onclick = () => enlarge(!viewer.classList.contains('expanded'))
+  viewer.oncancel = event => {
+    if (!viewer.classList.contains('expanded')) return
+    event.preventDefault()
+    enlarge(false)
+  }
   function view(p: Pocket, preview: boolean) {
+    enlarge(false)
+    viewer.style.setProperty('--ratio',String(p.width/p.height))
     get('viewer-title').textContent = preview ? t('掃碼後會看到','What they’ll see')
       : p.frames>1 ? t('收到一張小動圖！','A tiny GIF for you!') : t('收到一張小照片！','A tiny photo for you!')
     get('view-size').textContent = dimensions(p,false)+' · '+p.bytes.toLocaleString('en-US')+' bytes'
@@ -98,7 +121,7 @@ export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:
     viewer.showModal()
     viewer.scrollTop = 0
   }
-  get('viewer-close').onclick = () => viewer.close()
+  get('viewer-close').onclick = () => viewer.classList.contains('expanded') ? enlarge(false) : viewer.close()
   viewer.onclick = event => { if (event.target===viewer) viewer.close() }
   viewer.onclose = () => {
     if (viewer.open) return
@@ -109,6 +132,8 @@ export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:
   function reset() {
     job?.abort()
     job = undefined
+    gifInput = undefined
+    compact = true
     packed = undefined
     error = ''
     reading = false
@@ -122,26 +147,29 @@ export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:
   function hideDialogs() {
     document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach(d => d.close())
   }
-  async function handle(source: File | string, read = false) {
+  async function handle(source: File | string, read = false, easy = true) {
     hideDialogs()
     reset()
     active = true
+    compact = easy
     reading = read
     job = new AbortController()
     const {signal} = job
     get('url').blur()
     render(false)
     try {
-      const result = typeof source==='string' ? await unpack(source) : await processFile(source,read,signal)
+      const result = typeof source==='string' ? await unpack(source) : await processFile(source,read,signal,easy)
       if (signal.aborted) return
       job = undefined
       if (!read) packed = result
+      if (!read && result.format==='gif' && typeof source!=='string') gifInput = source
       render(!read)
       if (read) view(result,false)
     } catch (e) {
       if (signal.aborted) return
       job = undefined
       error = typeof source==='string' ? 'code' : (e as Error).message || 'invalid'
+      if (!read && typeof source!=='string' && (error==='motion' || error==='fit') && source.type==='image/gif') gifInput = source
       render(false)
     }
   }
@@ -156,6 +184,8 @@ export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:
   get('link-mode').onclick = () => switchMode(false)
   get('media-mode').onclick = () => switchMode(true)
   get('try-gif').onclick = () => void handle(sample())
+  get('easy-code').onclick = () => { if (gifInput && !compact) void handle(gifInput,false,true) }
+  get('detail-code').onclick = () => { if (gifInput && compact) void handle(gifInput,false,false) }
   get('choose-file').onclick = get('replace-file').onclick = () => file.click()
   get('read-qr').onclick = () => reader.click()
   get('stop-file').onclick = get('reset-file').onclick = () => {
@@ -198,7 +228,7 @@ export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:
 
   function route() {
     const hash = location.hash
-    if (!hash.startsWith('#p=') && hash!=='#media' && hash!=='#gif') return
+    if (!hash.startsWith('#p=') && !hash.startsWith('#g=') && hash!=='#media' && hash!=='#gif') return
     try { history.replaceState(null,'',location.pathname + location.search) } catch { /* Local file */ }
     if (hash==='#media') switchMode(true)
     else if (hash==='#gif') void handle(sample())

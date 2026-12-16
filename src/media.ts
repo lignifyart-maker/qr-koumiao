@@ -1,5 +1,6 @@
 import { GifReader } from 'omggif'
 import { MAX_BYTES } from './qr'
+import { digits, restoreGif } from './compact'
 import type { GifResult } from './gif'
 import type { MediaJob } from './media-worker'
 
@@ -12,8 +13,12 @@ export type Pocket = {
   frames: number; originalFrames: number; bytes: number
   still: string
 }
-const home = location.protocol === 'file:' ? PUBLIC_HOME : location.origin + location.pathname
+const home = location.protocol === 'file:' ? PUBLIC_HOME : new URL('./',location.href).href
 const prefix = home + '#p='
+const gifPrefix = home + 'v.html#g='
+// Version 10-M fits 213 bytes. Reserve the second segment header and the
+// small rounding overhead for numeric mode. 155 bytes are at most 374 digits.
+const gifLimit = Math.min(155,213-new TextEncoder().encode(gifPrefix).length-3)
 // Stay below 2,000 ASCII characters even at full resolution. Leave room for
 // the actual viewer address, including when the app is hosted in a subfolder.
 const limit = Math.floor((Math.min(2000, MAX_BYTES) - new TextEncoder().encode(prefix).length) * 3 / 4)
@@ -87,8 +92,9 @@ export async function unpack(payload: string): Promise<Pocket> {
   if (payload.length > MAX_BYTES) throw Error('code')
   const old = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(payload)
   const code = /^https?:\/\/[^#\s]+#p=([\w-]+)$/.exec(payload)?.[1]
-  if (!old && !code) throw Error('code')
-  const bytes = from64(old ? old[2] : code!.replace(/-/g,'+').replace(/_/g,'/'))
+  const compact = /^https?:\/\/[^#\s]+#g=([0-9]{1,600})$/.exec(payload)?.[1]
+  if (!old && !code && !compact) throw Error('code')
+  const bytes = compact ? restoreGif(compact) : from64(old ? old[2] : code!.replace(/-/g,'+').replace(/_/g,'/'))
   const raw = String.fromCharCode(...bytes)
   const format = kind(raw)
   if (old && old[1]!==format) throw Error('code')
@@ -175,7 +181,7 @@ function fitPhoto(photo: HTMLImageElement) {
   throw Error('fit')
 }
 
-export async function processFile(file: File, read: boolean, signal: AbortSignal): Promise<Pocket> {
+export async function processFile(file: File, read: boolean, signal: AbortSignal, compact = true): Promise<Pocket> {
   if (file.size>maxFile) throw Error('large')
   if (limit<64 && !read) throw Error('fit')
   const bytes = new Uint8Array(await file.arrayBuffer())
@@ -184,7 +190,13 @@ export async function processFile(file: File, read: boolean, signal: AbortSignal
   if (type==='gif' && read) throw Error('code')
   let result: Uint8Array, count = 1
   if (type==='gif' && !read) {
-    const gif = await run<GifResult>({kind:'gif',data:bytes,limit},signal)
+    if (compact && gifLimit<48) throw Error('fit')
+    const gif = await run<GifResult>({kind:'gif',data:bytes,limit:compact ? gifLimit : limit,compact},signal)
+    if (compact) {
+      const pocket = await unpack(gifPrefix+digits(gif.bytes))
+      pocket.originalFrames = gif.originalFrames
+      return pocket
+    }
     result = gif.bytes
     count = gif.originalFrames
   } else {

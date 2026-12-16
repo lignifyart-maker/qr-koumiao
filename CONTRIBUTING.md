@@ -36,7 +36,10 @@ A browser viewport is an approximation. Before a release, try the share sheet an
 
 ## Image links and capacity
 
-Open `#media` for the file picker or `#gif` to process the sample. A completed image link holds unpadded base64url bytes after `#p=`. Keep that format readable on future deployments. Link mode supports [2,331 bytes at version 40, level M](https://www.qrcode.com/en/about/versionPage/versionPage31_40.html). Image mode conservatively targets 2,000 ASCII characters including the actual viewer address. The public site has room for about 1.46 KB of binary image data.
+Open `#media` for the file picker or `#gif` to process the sample. Keep both image link formats readable on future deployments.
+
+- Easy scan uses `v.html#g=` and a QR numeric segment. `src/compact.ts` packs dimensions, palette, frame delays, a compressed pixel stream and a checksum. Decimal conversion uses a leading sentinel to preserve all bytes. The viewer reconstructs a looping GIF locally. The production budget of 155 bytes leaves room for the viewer address and segment headers in version 10 at level M (57 × 57 modules). Longer deployment URLs reduce that budget. Deploy the entire `dist/` directory, including `v.html`. This route loads the decoder even if an older service worker is still handling the main page.
+- Still pictures, More detail and previous releases use unpadded base64url image bytes after `#p=`. These links target 2,000 ASCII characters including the viewer address. The public site has room for about 1.46 KB of binary image data. Link mode supports [2,331 bytes at version 40, level M](https://www.qrcode.com/en/about/versionPage/versionPage31_40.html).
 
 The hosted build points image codes to the page serving the app. Use a publicly reachable URL for sharing. The standalone HTML uses the build's Pages URL for the viewer. The offline reader recovers the bytes without navigating to an embedded address. Only the app shell is cached. Fragments are visible to browsers, scanners and anyone with the link.
 

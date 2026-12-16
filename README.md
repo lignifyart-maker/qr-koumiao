@@ -13,8 +13,10 @@ The first paw leaves a faint print. Three quick taps darken it. **The download i
 [**Try the animated cat →**](https://lignifyart-maker.github.io/qr-koumiao/#gif) · [Choose your own photo or GIF](https://lignifyart-maker.github.io/qr-koumiao/#media)
 
 1. Drop one original `.gif` anywhere on the page. On a phone, tap **Photo / GIF → Choose**. JPG, PNG and still WebP also work.
-2. QR口苗 adjusts the size, palette and frame count. Tap **Preview GIF** to see exactly what someone will receive.
-3. Enlarge the QR code or send its PNG. **The printed code stays still. Scan it and open the link to play the animation.** No download required. With reduced motion enabled, tap **Play GIF**.
+2. GIFs default to **Easy scan**, which limits the QR grid to 57 × 57 modules. Tap **Preview GIF** to see what someone will receive. Choose **More detail** to trade a denser code for more image data.
+3. Tap the QR code to enlarge it or send its PNG. **Scan and open the link to see the animation enlarged. Tap the image for a full-screen view.** No download required. With reduced motion enabled, tap **Play GIF**.
+
+The viewer scales the thumbnail smoothly to fit the screen. The result may look soft. For example, Easy scan turns the 128 × 128, nine-frame cat sample into a 13 × 13 animation with eight frames. Enlarging the image on the receiving device leaves the QR grid unchanged.
 
 The original file stays on your device. The viewer link carries the small image in its [URL fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment). Anyone with the code or the full link can view it. The first visit normally needs an internet connection to load the viewer. Already have the QR image on your phone? Open **Photo / GIF → Read QR** to recover it locally, even in the standalone edition.
 

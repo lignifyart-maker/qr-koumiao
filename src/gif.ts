@@ -1,5 +1,6 @@
 import { GifReader, GifWriter } from 'omggif'
 import { applyPalette, quantize } from 'gifenc'
+import { packFrames } from './compact'
 
 type Frame = { pixels: Uint8Array; delay: number }
 export type GifResult = { bytes: Uint8Array; originalFrames: number }
@@ -42,6 +43,48 @@ function distance(a: Uint8Array, b: Uint8Array) {
   let sum = 0
   for (let i = 0; i < a.length; i++) sum += Math.abs(a[i] - b[i])
   return sum
+}
+
+// A little local contrast keeps eyes and outlines visible when a very small
+// thumbnail is interpolated back up to the width of the recipient's screen.
+function sharpen(rgb: Uint8Array, w: number, h: number) {
+  const original = rgb.slice()
+  const row = 4*w
+  for (let y=1; y<h-1; y++) {
+    for (let x=1; x<w-1; x++) {
+      for (let c=0; c<3; c++) {
+        const i = (y*w+x)*4+c
+        const mean = (original[i-4]+original[i+4]+original[i-row]+original[i+row])/4
+        rgb[i] = Math.min(255,Math.max(0,Math.round(original[i]+.52*(original[i]-mean))))
+      }
+    }
+  }
+}
+
+// Keep the last displayed colour through minor quantization flicker. Compare
+// against the last significant change so that a slow fade can still progress.
+function stabilize(frames: Frame[], reduced: Map<Uint8Array,Uint8Array>, indexed: Map<Uint8Array,Uint8Array>) {
+  const reference = reduced.get(frames[0].pixels)!.slice()
+  let last = indexed.get(frames[0].pixels)!
+  const filtered = new Map<Uint8Array,Uint8Array>()
+  let moved = false
+  for (let j=1; j<frames.length; j++) {
+    const key = frames[j].pixels, rgb = reduced.get(key)!
+    const idx = indexed.get(key)!.slice()
+    for (let i=0,r=0; i<idx.length; i++,r+=4) {
+      const change = Math.abs(reference[r]-rgb[r])+Math.abs(reference[r+1]-rgb[r+1])+Math.abs(reference[r+2]-rgb[r+2])
+      if (change<120) idx[i]=last[i]
+      else {
+        reference[r]=rgb[r]
+        reference[r+1]=rgb[r+1]
+        reference[r+2]=rgb[r+2]
+        if (idx[i]!==last[i]) moved=true
+      }
+    }
+    filtered.set(key,idx)
+    last=idx
+  }
+  if (moved) for (const [key,pixels] of filtered) indexed.set(key,pixels)
 }
 
 // Keep the first pose. Merge the least visible changes first, preserving time
@@ -141,35 +184,42 @@ function encode(frames: Frame[], palette: number[], w: number, h: number, max: n
   return {bytes:data.slice(0,writer.end()),count}
 }
 
-export function fitGif(data: Uint8Array, max: number): GifResult {
+export function fitGif(data: Uint8Array, max: number, compact = false): GifResult {
   const reader = new GifReader(data)
   const {w,h,frames} = compose(reader,data)
   const originalFrames = reader.numFrames()
   const animated = originalFrames > 1
   const counts = [...new Set([frames.length,12,10,8,6,5,4,3,2].filter(n => n <= frames.length))]
   const levels = counts.map(n => reduce(frames,n))
-  const sizes = [...new Set([Math.max(w,h),80,64,56,48,42,36,32,30,28,26,24,22,20,18,16,14,12,10,8]
-    .filter(n => n <= Math.max(w,h)))]
+  const edges = compact ? [48,40,34,30,26,24,22,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6]
+                        : [96,80,64,56,48,42,36,32,30,28,26,24,22,20,18,16,14,12,10,8]
+  const sizes = [...new Set(edges.map(n => Math.min(n,Math.max(w,h))))]
   const sample = new Uint8Array(frames.length*w*h*4)
   frames.forEach((frame,i) => sample.set(frame.pixels,i*w*h*4))
-  const palettes = [64,32,16,8,4].map(k => quantize(sample,k,{format:'rgb444'}))
+  const palettes = (compact ? [12,8,6,4,3] : [64,32,16,8,4]).map(k => quantize(sample,k,{format:'rgb444'}))
   const unique = palettes.filter((p,i) => !i || p.length < palettes[i-1].length)
   let best: Uint8Array | undefined, score = 0
-  const motion = (n: number) => Math.min(n, 6) ** 1.15 * Math.max(1, n / 6) ** .55
+  const motion = (n: number) => compact ? Math.min(n,4) ** .82 * Math.max(1,n/4) ** .24
+                                       : Math.min(n,6) ** 1.15 * Math.max(1,n/6) ** .55
+  const encodeFrames = compact ? packFrames : encode
   // Compare actual encodings. Balance spatial detail with motion and color.
   for (const edge of sizes) {
     const [width,height] = dimensions(reader.width,reader.height,edge)
     const reduced = new Map(frames.map(({pixels}) => [pixels,shrink(pixels,w,h,width,height)]))
+    const tiny = compact && width<w && height<h
+    if (tiny) for (const pixels of reduced.values()) sharpen(pixels,width,height)
     for (const colors of unique) {
       const bits = Math.max(1,Math.log2(colors.length))
-      const base = edge * Math.min(4,bits) ** .82 * Math.max(1,bits/4) ** .22
+      const base = compact ? edge * Math.min(3,bits) ** .92 * Math.max(1,bits/3) ** .32
+                           : edge * Math.min(4,bits) ** .82 * Math.max(1,bits/4) ** .22
       if (base * motion(frames.length) <= score) continue
       const palette = colors.map(([r,g,b]) => (r<<16) | (g<<8) | b)
       while (palette.length < 2 || (palette.length & (palette.length-1))) palette.push(0)
       const indexed = new Map(frames.map(({pixels}) => [pixels,applyPalette(reduced.get(pixels)!,colors,'rgb444')]))
+      if (tiny && animated) stabilize(frames,reduced,indexed)
       for (const level of levels) {
         if (base * motion(level.length) <= score) break
-        const result = encode(level.map(f => ({pixels:indexed.get(f.pixels)!,delay:f.delay})),
+        const result = encodeFrames(level.map(f => ({pixels:indexed.get(f.pixels)!,delay:f.delay})),
                               palette,width,height,max,animated)
         if (!result) continue
         const quality = base * motion(result.count)

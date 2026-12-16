@@ -46,6 +46,8 @@ function soundUI() {
 }
 function caption() {
   if (media.active) {
+    const side = current && current.cells-8
+    get('grid-size').textContent = side ? 'QR · '+side+' × '+side : ''
     get('caption').textContent = current ? t('點我放大掃碼','Tap to enlarge') : t('等你放張圖','Drop an image')
     canvas.setAttribute('aria-label',t('圖片 QR Code','Photo or GIF QR code'))
     return

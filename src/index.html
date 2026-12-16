@@ -103,6 +103,13 @@
               </div>
               <button class="key action" id="share"><i-icon name="share"></i-icon><span data-en="Share">分享</span></button>
             </div>
+            <div id="gif-options" hidden>
+              <div class="modes" role="group" aria-label="GIF / QR">
+                <button id="easy-code" aria-pressed="true" data-en="Easy scan">好掃版</button>
+                <button id="detail-code" aria-pressed="false" data-en="More detail">細節版</button>
+              </div>
+              <span id="grid-size" aria-live="polite"></span>
+            </div>
             <p class="notice" id="notice" role="status" aria-live="polite" aria-atomic="true" hidden></p>
             <p id="media-tip" role="status" hidden></p>
           </div>
@@ -198,14 +205,14 @@
     <div class="modal">
       <button class="close" id="viewer-close" aria-label="關閉" autofocus><i-icon name="close"></i-icon></button>
       <h2 id="viewer-title"></h2>
-      <div class="picture"><img id="view-image" alt=""></div>
+      <button class="picture" id="view-zoom" aria-pressed="false"><img id="view-image" alt=""><i-icon name="zoom"></i-icon></button>
       <p id="view-size"></p>
       <button id="toggle-gif" class="text-link" hidden></button>
       <div class="scan-actions">
         <button class="key" id="viewer-done"></button>
         <a class="key primary" id="save-media" download><i-icon name="download"></i-icon><span></span></a>
       </div>
-      <p class="fine" data-en="This is the small image stored in the QR code. The original file stays with the sender.">這是 QR Code 裡的小圖。原檔留在製作者的裝置上。</p>
+      <p class="fine" data-en="The thumbnail fits inside the QR code. Tap the image for a larger view.">這是碼裡的縮圖，點一下可以放大看。</p>
     </div>
   </dialog>
   <noscript>請開啟 JavaScript 以在本機產生 QR Code。 · JavaScript is required to generate a QR code locally.</noscript>
