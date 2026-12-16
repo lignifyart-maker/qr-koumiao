@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>QR 喵 · QR Meow — 貼上網址，喵出 QR Code</title>
+  <meta name="description" content="貼上網址，橘貓四掌印出 QR Code。免費、免登入、可離線，網址只在裝置上處理。A tiny, private QR generator with four paw taps.">
+  <meta name="theme-color" content="#fff8e9">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light">
+  <meta name="apple-mobile-web-app-title" content="QR Meow">
+  <meta property="og:title" content="QR 喵 · QR Meow">
+  <meta property="og:description" content="貼上網址，讓貓掌幫你印 QR Code。免費、免登入、可離線。">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://lignifyart-maker.github.io/qr-meow/preview.png">
+  <meta property="og:image:alt" content="QR Meow — 一隻橘白貓抱著 QR Code 紙卡">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./app.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" class="icons"><defs>
+<symbol viewBox="0 0 24 24" id="i-volume"><path d="M3 8h4l5-4v16l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-mute"><path d="M3 8h4l5-4v16l-5-4H3zM16 9l6 6m0-6-6 6"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-link"><path d="M13.5 6 16 3.5a4.5 4.5 0 0 1 6.4 6.4l-4.6 4.6a4.5 4.5 0 0 1-6.4 0M10.5 18 8 20.5a4.5 4.5 0 0 1-6.4-6.4l4.6-4.6a4.5 4.5 0 0 1 6.4 0" transform="translate(1.2 1.2) scale(.9)"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-paste"><path d="M9 5H6Q4 5 4 7V20Q4 22 6 22H18Q20 22 20 20V7Q20 5 18 5H15M9 12h6M9 16h4"/><rect x="8" y="2" width="8" height="5.5" rx="2"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-close"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-copy"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V5q0-3 3-3h8a2 2 0 0 1 2 2v1"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-down"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-check"><path d="m4 12 5 5L20 6"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-download"><path d="M12 3v12m-5-5 5 5 5-5M3 15v3q0 3 3 3h12q3 0 3-3v-3"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-share"><path d="M12 15V2m-5 5 5-5 5 5M6 10H5q-2 0-2 2v7q0 3 3 3h12q3 0 3-3v-7q0-2-2-2h-1"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-shield"><path d="M12 2q4 3 9 3v6q0 7-9 11-9-4-9-11V5q5 0 9-3ZM8.5 12l2.5 2.5 5-5"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-star"><path fill="#ffd66e" d="m12 2 3 6.4 7 1.1-5 4.9 1 7-6-3.3-6 3.3 1-7-5-4.9 7-1.1Z"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-book"><path d="M5 5q0-3 3-3h8q3 0 3 3v16l-7-4-7 4Z"/><path d="M9 9h6m-3-3v6"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-globe"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.2" ry="10"/><path d="M2 12h20"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-info"><circle cx="12" cy="12" r="10"/><path d="M12 11v5m0-9h.01"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-paw">
+  <g stroke="none" fill="currentColor" transform="rotate(-10 12 12)">
+    <ellipse cx="3.6" cy="10" rx="2.4" ry="3.4" transform="rotate(-23 3.6 10)"/><ellipse cx="20.4" cy="10" rx="2.4" ry="3.4" transform="rotate(23 20.4 10)"/>
+    <ellipse cx="9" cy="5.5" rx="2.6" ry="3.6" transform="rotate(-9 9 5.5)"/><ellipse cx="15" cy="5.5" rx="2.6" ry="3.6" transform="rotate(9 15 5.5)"/>
+    <path d="M5 16Q12 4 19 16Q22 24 14 21Q12 20 10 21Q2 24 5 16Z"/>
+  </g>
+</symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.66 22.6c.58.1.79-.25.79-.56v-2.16c-3.22.7-3.9-1.36-3.9-1.36-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.17.08 1.79 1.2 1.79 1.2 1.03 1.78 2.72 1.27 3.38.97.1-.75.4-1.26.74-1.55-2.57-.29-5.28-1.29-5.28-5.74 0-1.27.45-2.31 1.2-3.13-.12-.3-.52-1.48.11-3.08 0 0 .98-.32 3.19 1.19a11.09 11.09 0 0 1 5.8 0c2.21-1.51 3.18-1.19 3.18-1.19.64 1.6.24 2.78.12 3.08a4.53 4.53 0 0 1 1.2 3.13c0 4.46-2.71 5.45-5.3 5.74.42.36.79 1.06.79 2.15v3.15c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></symbol>
+</defs></svg>
+  <div class="shell">
+    <header>
+      <div class="brand"><span class="brand-cat"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  
+  <g stroke="#482b23" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 51Q10 24 17 16Q21 11 39 26Q50 23 61 26Q77 11 83 16Q90 23 88 51C102 95 -2 95 12 51Z" fill="#ffac52" stroke-width="5"/>
+    <path d="M19 39Q18 21 23 24L32 32M81 39Q82 21 77 24L68 32" fill="#ff9077" stroke="none"/>
+    <path d="M17 60C31 54 39 59 44 46Q50 28 56 46C61 59 70 54 83 60C87 83 12 83 17 60Z" fill="#fff8ea" stroke="none"/>
+    <path d="M50 27V34M39 29l2 5M61 29l-2 5" fill="none" stroke="#dc7136" stroke-width="4.5"/>
+    <path d="M33 48v4m34-4v4" stroke-width="6"/>
+    <path d="M42 60q3 6 8 0q4 6 8 0M48 57h4l-2 2Z" stroke-width="3" fill="none"/>
+    <path d="M23 58h5m44 0h5" stroke="#ff9484" stroke-width="5"/>
+    <path d="M47 76c-4-11-26-5-24 8q1 10 13 9 10-1 11-9ZM53 76c4-11 26-5 24 8q-1 10-13 9-10-1-11-9Z" fill="#fff9ef" stroke-width="4"/>
+  </g>
+</svg></span><span>QR<span>Meow</span></span></div>
+      <nav aria-label="QR Meow">
+        <button id="sound" class="nav-button" aria-label="音效" aria-pressed="true" title="音效">
+          <svg class="ic" aria-hidden="true"><use href="#i-volume"/></svg>
+        </button>
+        <button id="language" class="nav-button" lang="en" aria-label="English" title="English"><span>EN</span></button>
+        <a class="nav-button github" href="https://github.com/lignifyart-maker/qr-meow" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><svg class="ic" aria-hidden="true"><use href="#i-github"/></svg><span>GitHub</span></a>
+      </nav>
+    </header>
+    <main>
+      <div class="composer">
+        <div class="intro">
+          <h1>
+            <span class="line-one" data-en="Paste a link.">貼上網址，</span>
+            <span class="line-two"><span data-en="Get a">喵出</span> <em>QR Code<svg viewBox="0 0 268 20" aria-hidden="true" preserveAspectRatio="none" class="ink"><path d="M5 14Q111-1 262 8Q134 3 36 16" stroke="#ffbd66" fill="none" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/></svg></em><svg class="rattle" aria-hidden="true" viewBox="0 0 44 43"><path d="M6 21 14 5M20 31 39 23" fill="none" stroke="#e97840" stroke-width="6.2" stroke-linecap="round"/></svg></span>
+          </h1>
+          <p class="tagline" data-en="Four little paw taps. One ready-to-scan QR code.">讓貓掌幫你印一張，掃一下就能帶走。</p>
+        </div>
+        <section class="editor" aria-label="URL">
+          <div class="field" id="field">
+            <svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>
+            <input id="url" type="url" inputmode="url" spellcheck="false" placeholder="貼上或輸入網址" aria-label="貼上或輸入網址" autocapitalize="off" autocomplete="off" autocorrect="off" dir="ltr" aria-describedby="notice" enterkeyhint="done">
+            <button id="clear" class="clear" hidden aria-label="清空網址"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+            <button id="paste" class="key primary" type="button"><svg class="ic" aria-hidden="true"><use href="#i-paste"/></svg><span data-en="Paste">貼上</span></button>
+          </div>
+          <div class="under-field">
+            <div id="example" class="example">
+              <svg viewBox="0 0 53 36" aria-hidden="true" class="hand"><path d="M48 29Q10 31 10 5M3 16Q8 6 10 5Q12 5 21 12"/></svg>
+              <button class="text-link" id="demo"><span data-en="Try a sample link">用範例網址試試</span><svg class="ic" aria-hidden="true"><use href="#i-paw"/></svg></button>
+            </div>
+            <div class="actions" id="actions" hidden>
+              <button class="key action" id="copy"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-en="Copy image">複製圖片</span></button>
+              <div class="format">
+                <div class="key split">
+                  <button id="download" class="action"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span data-en="Save PNG">下載 PNG</span></button>
+                  <button id="more" aria-controls="formats" aria-expanded="false" aria-label="更多下載格式"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button>
+                </div>
+                <div id="formats" class="formats" hidden>
+                  <button id="svg-download"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span data-en="Save SVG">下載 SVG</span></button>
+                </div>
+              </div>
+              <button class="key action" id="share"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span data-en="Share">分享</span></button>
+            </div>
+            <p class="notice" id="notice" role="status" aria-live="polite" aria-atomic="true" hidden></p>
+          </div>
+        </section>
+      </div>
+
+      <section class="art" id="art" aria-label="QR Code">
+        <svg viewBox="0 0 440 526" class="kitten" aria-hidden="true" fill="none" stroke="#492b23" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <path id="head-shape" d="M100 93C96 70 98 21 111 13C124 5 153 23 175 40Q218 30 265 40C288 23 317 5 329 13C343 21 344 69 340 93C356 115 356 141 339 158C304 193 139 194 101 158C84 143 84 116 100 93Z"/>
+    <clipPath id="face-mask"><use href="#head-shape"/></clipPath>
+    <path id="tail-shape" d="M318 430C383 418 423 371 391 326C375 303 399 285 419 305C461 351 429 468 331 478Z"/>
+    <clipPath id="tail-mask"><use href="#tail-shape"/></clipPath>
+    <g id="star-shine"><path d="M0-19Q2-3 15 0Q2 3 0 19Q-3 3-15 0Q-2-3 0-19Z" fill="#ffcb51" stroke-width="3.5"/></g>
+  </defs>
+  <ellipse cx="222" cy="506" rx="166" ry="12" fill="#bf7640" opacity=".14" stroke="none"/>
+  <g class="tail">
+    <use href="#tail-shape" fill="#ffaf56"/>
+    <g clip-path="url(#tail-mask)" stroke="none">
+      <path d="M414 297C448 370 378 450 328 450L322 487H450V300Z" fill="#f38c3c"/>
+      <path d="M380 353q27 1 61-17l-2 17q-30 17-58 16ZM376 388q30 14 62 3l-5 19q-35 2-57-7Z" fill="#da6b34"/>
+      <path d="M380 347Q395 327 432 327L422 270H370Z" fill="#fff4dc"/>
+    </g>
+    <use href="#tail-shape"/>
+  </g>
+  <g class="sparkles">
+    <use href="#star-shine" transform="translate(44 117) rotate(9) scale(1.17)"/>
+    <use href="#star-shine" transform="translate(71 84) rotate(-8) scale(.56)"/>
+    <use href="#star-shine" transform="translate(403 192) rotate(11) scale(.88)"/>
+    <path d="M43 381l-11 6m20 7-7 13m-6-42-14-2" stroke="#ee9650" stroke-width="5"/>
+    <path d="M367 71l9-16m7 26 17-7" stroke="#f27e48" stroke-width="5.5"/>
+  </g>
+  <g class="floating-heart" transform="translate(366 37) rotate(14)">
+    <path d="M0 9C-24-2-10-17 0-7C10-17 24-2 0 9Z" fill="#ff907a" stroke-width="3.3"/>
+  </g>
+  <g class="cat-head">
+    <use href="#head-shape" fill="#ffb357"/>
+    <g clip-path="url(#face-mask)" stroke="none">
+      <path d="M100 99Q116 60 157 42C132 56 121 84 120 108ZM340 99Q324 60 283 42C308 56 319 84 320 108Z" fill="#f79243"/>
+      <path d="M94 120C144 114 173 127 200 83C210 64 230 64 240 83C267 127 296 114 346 120L353 184H85Z" fill="#fff7e6"/>
+      <path d="M84 95Q137 103 124 112Q112 117 80 109ZM82 121Q134 125 116 134L85 137ZM356 95Q303 103 316 112Q328 117 360 109ZM358 121Q306 125 324 134L355 137Z" fill="#e77938"/>
+      <path d="M185 36C186 66 201 69 199 52L198 32ZM212 29C211 72 229 71 228 29ZM255 36C254 66 239 69 241 52L242 32Z" fill="#df7233"/>
+      <path class="ear-light" d="M112 61q-1-24 7-33m5-2 6 2" stroke="#ffda8e" stroke-width="6"/>
+      <path d="M138 67q11-12 25-15" stroke="#ffd684" stroke-width="6"/>
+    </g>
+    <g class="ear-inset">
+      <path d="M114 74Q112 35 119 32Q125 30 150 51Q130 58 114 74ZM326 74Q328 35 321 32Q315 30 290 51Q310 58 326 74Z" fill="#ff9c89" stroke-width="3.8"/>
+      <path d="M120 53Q119 38 124 39M320 53Q321 38 316 39" stroke="#ffc3ab" stroke-width="4"/>
+    </g>
+    <use href="#head-shape"/>
+    <g class="look">
+      <g class="cat-eyes" stroke="none" fill="#432923">
+        <ellipse cx="166" cy="101" rx="11.5" ry="14"/>
+        <ellipse cx="274" cy="101" rx="11.5" ry="14"/>
+        <g fill="white"><circle cx="162" cy="96" r="4"/><circle cx="270" cy="96" r="4"/><circle cx="170" cy="107" r="1.8"/><circle cx="278" cy="107" r="1.8"/></g>
+      </g>
+      <g class="happy-eyes" stroke-width="6"><path d="M154 106q12-18 24 0m84 0q12-18 24 0"/></g>
+      <g fill="#ff9b8a" stroke="none">
+        <ellipse cx="143" cy="121" rx="17" ry="9"/>
+        <ellipse cx="297" cy="121" rx="17" ry="9"/>
+      </g>
+      <path d="M137 119l-2 4m10-4-2 4m10-4-2 4m140-4-2 4m10-4-2 4m10-4-2 4" stroke="#ed7466" stroke-width="2.3"/>
+      <path d="M208 119Q209 138 220 138Q231 138 232 119Z" fill="#ff917e" stroke-width="4"/>
+      <path d="M202 114C206 123 216 122 220 114C224 122 234 123 238 114" fill="#fff7e6" stroke-width="4.6"/>
+      <path d="M213 104Q220 101 227 104Q227 108 220 111Q213 108 213 104Z" fill="#5d3328" stroke-width="2.5"/>
+    </g>
+    <path d="M111 119l-34-7m33 20-29 6m248-19 34-7m-33 20 29 6" stroke-width="4"/>
+  </g>
+</svg>
+        <svg viewBox="0 0 440 526" class="paper" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <path id="ticket" d="M87 155H353Q372 155 372 174V487Q372 500 361 493L353 487L334 499L315 487L296 499L277 487L258 499L239 487L220 499L201 487L182 499L163 487L144 499L125 487L106 499L87 487L79 493Q68 500 68 487V174Q68 155 87 155Z"/>
+  </defs>
+  <use href="#ticket" fill="#f4cc97" transform="translate(1 6)" stroke-width="4.5" stroke="#492b23" stroke-linejoin="round"/>
+  <use href="#ticket" fill="#fff" stroke-width="5" stroke="#492b23" stroke-linejoin="round"/>
+  <path d="M72 176Q72 158 90 159H350Q369 158 368 178C358 168 342 168 327 172Q308 215 281 173L161 172Q129 216 105 172Q85 167 72 176Z" fill="#fff1dd"/>
+  <path d="M84 436H356" stroke-width="2.7" stroke="#ecd3b6" stroke-linecap="round" stroke-dasharray="6 8"/>
+</svg>
+        <div class="print">
+          <svg viewBox="0 0 200 200" aria-hidden="true" class="sample" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="9">
+  <defs>
+    <g id="corner">
+      <rect x="5" y="5" width="46" height="46" rx="10"/>
+      <rect x="18.5" y="18.5" width="19" height="19" rx="5" stroke="none" fill="currentColor"/>
+    </g>
+  </defs>
+  <use href="#corner"/><use href="#corner" x="144"/><use href="#corner" y="144"/>
+  <path d="M70 5v20h15V5h12m16 0h16v15M69 50h10V39h20V25h13m-12 26h12V38h17v12M5 69h22v17h18V69h11m-51 17v25h20V98M5 130h10m12 0h19v-15h10M45 99h6m18 48v13h14v18H69v17h25m5-45v10h14v-14h16v15m-29 18h13v16m15 0v-15h18v-32h14v18h19v-19h16v15m-48 33h13v-14m18 14v-14h17M150 70h28v15h17v-15M149 100h13V86m-14 30h13v14h17v-15h17m-17-15h17m0 30v1"/>
+  <g transform="translate(100 101) rotate(-12)" fill="#ffaf83" stroke="none">
+    <ellipse cx="-27" cy="-5" rx="7.9" ry="11.3" transform="rotate(-26 -27 -5)"/>
+    <ellipse cx="27" cy="-5" rx="7.9" ry="11.3" transform="rotate(26 27 -5)"/>
+    <ellipse cx="-10" cy="-20" rx="8.4" ry="12" transform="rotate(-9 -10 -20)"/>
+    <ellipse cx="10" cy="-20" rx="8.4" ry="12" transform="rotate(9 10 -20)"/>
+    <path d="M-21 14C-12-6 11-7 21 14C27 27 18 34 6 30Q0 28-6 30C-18 34-27 27-21 14Z"/>
+  </g>
+</svg>
+          <canvas aria-label="QR Code" id="code" role="img" hidden></canvas>
+        </div>
+        <div class="caption">
+          <span class="ticks" aria-hidden="true"></span>
+          <bdi id="caption" dir="auto">等你貼上網址</bdi>
+          <span class="ticks" aria-hidden="true"></span>
+        </div>
+        <svg viewBox="0 0 440 526" class="paw-layer" fill="none" stroke="#492b23" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <g id="soft-paw">
+      <path d="M-34 0C-34-20-18-31 0-31C18-31 34-20 34 0C34 15 26 23 14 21Q1 27-10 22C-24 26-34 15-34 0Z" fill="#fff8e9"/>
+      <path d="M-30 0Q-26 22-12 14Q-3 23 12 14Q26 20 31-2Q32 20 14 18Q2 24-10 19Q-29 22-30 0" stroke="none" fill="#ffdfb9"/>
+      <path d="M-12 18Q-16 13-13 6M13 18Q16 13 13 6" stroke-width="3.8"/>
+      <path d="M-22-12Q-18-19-9-20" stroke="#fff" stroke-width="6"/>
+    </g>
+    <g id="pad">
+      <path d="M-35 2C-40-8-35-18-26-19Q-24-34-11-31Q0-41 11-31Q24-34 26-19C35-18 40-8 35 2Q36 29 0 31Q-36 29-35 2Z" fill="#fff9ec"/>
+      <g fill="#ff9e91" stroke="none">
+        <ellipse cx="-23" cy="-5" rx="6" ry="8" transform="rotate(-24 -23 -5)"/>
+        <ellipse cx="23" cy="-5" rx="6" ry="8" transform="rotate(24 23 -5)"/>
+        <ellipse cx="-8" cy="-16" rx="6.4" ry="8.3" transform="rotate(-10 -8 -16)"/>
+        <ellipse cx="8" cy="-16" rx="6.4" ry="8.3" transform="rotate(10 8 -16)"/>
+        <path d="M-18 11Q-9-3 0-2Q9-3 18 11Q22 23 8 20Q0 18-8 20Q-22 23-18 11"/>
+      </g>
+    </g>
+    <g id="rays" stroke="#ff8f41" stroke-width="5">
+      <path d="M-48-12l-13-7M-46 3l-16 6M-39 19l-7 11"/>
+    </g>
+  </defs>
+  <g transform="translate(125 163) rotate(-5)">
+    <g class="paw paw-a"><use href="#soft-paw" class="toes"/><use href="#pad" class="beans"/><use href="#rays" class="rays"/></g>
+  </g>
+  <g transform="translate(315 163) scale(-1 1) rotate(-5)">
+    <g class="paw paw-b"><use href="#soft-paw" class="toes"/><use href="#pad" class="beans"/><use href="#rays" class="rays"/></g>
+  </g>
+</svg>
+        <button class="pet" id="pet" aria-label="摸摸貓咪"></button>
+      </section>
+    </main>
+
+    <footer>
+      <div class="foot-left">
+        <button class="foot-button" id="guide" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span data-en="Add a shortcut">加入捷徑</span></button>
+        <span class="dot"></span>
+        <button class="foot-button" id="about" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span data-en="Free · Local · No sign-up">免費 · 免登入 · 網址不上傳</span></button>
+      </div>
+      <a class="foot-button star-link" target="_blank" rel="noopener noreferrer" href="https://github.com/lignifyart-maker/qr-meow"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg><span data-en="Give the cat a star">喜歡 QR 喵？給牠一顆星</span></a>
+    </footer>
+  </div>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <div class="modal">
+      <button class="close" id="close" aria-label="關閉" autofocus><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <h2 id="dialog-title"></h2>
+      <section id="shortcuts">
+        <div class="tabs" role="group" aria-label="Platform">
+          <button data-os="desktop" data-en="Desktop">電腦</button>
+          <button data-os="ios">iPhone</button>
+          <button data-os="android">Android</button>
+        </div>
+        <div data-for="desktop">
+          <p data-en="Press Ctrl + D (⌘ + D on Mac) to bookmark QR Meow. In Chrome, choose ⋮ → Cast, save, and share → Create shortcut.">按 Ctrl + D（Mac 用 ⌘ + D）加入書籤。用 Chrome 時，也能從右上角 ⋮ →「投放、儲存及分享」→「建立捷徑」放到桌面。</p>
+          <p data-en="To print the current page in one click, drag the button below to your bookmarks bar. Use it on an ordinary public webpage.">想直接印出正在看的網頁？把下面的按鈕拖到書籤列，再到一般公開網頁點它。</p>
+          <a id="bookmarklet" class="key primary" draggable="true"><svg class="ic" aria-hidden="true"><use href="#i-paw"/></svg><span data-en="Print with QR Meow">用 QR 喵印這頁</span></a>
+          <p class="fine" data-en="The bookmark passes the current address to QR Meow. Skip private or sign-in links. If blocked, copy and paste the address instead.">這個書籤會把當前網址交給 QR 喵。請避開私人或登入連結。若網站限制書籤腳本，直接複製貼上即可。</p>
+        </div>
+        <div data-for="ios" hidden>
+          <p data-en="Open QR Meow in Safari. Tap Share → Add to Home Screen. Enable Open as Web App if offered, then tap Add.">在 Safari 開啟 QR 喵，點「分享」→「加入主畫面」。如果有「打開為網頁 App」，請開啟它，再點「加入」。</p>
+          <p data-en="Copy a link, tap the cat on your Home Screen, then tap Paste. Tap Share to save the image in Photos.">複製網址後，點主畫面的貓咪，再點「貼上」。按「分享」就能把 QR 圖片存到相簿。</p>
+          <a class="text-link" target="_blank" rel="noopener noreferrer" href="https://github.com/lignifyart-maker/qr-meow/blob/main/guides/shortcuts.md#ios"><span data-en="Set up a Share Sheet shortcut">設定 iPhone 分享選單捷徑</span> ↗</a>
+        </div>
+        <div data-for="android" hidden>
+          <p data-en="In Chrome, open ⋮ → Add to Home screen or Install and create shortcut. Choose Install or Create shortcut, then confirm.">在 Chrome 開啟 QR 喵，點右上角 ⋮ →「加到主畫面」或「安裝並建立捷徑」，選「安裝」或「建立捷徑」並確認。</p>
+          <p data-en="Copy a link, open QR Meow from your Home screen and tap Paste. Use Share to send the QR image to another app.">複製網址，從主畫面打開 QR 喵，點「貼上」後就能把 QR 圖片分享給其他 App。</p>
+        </div>
+        <button id="install" class="key primary" hidden><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span data-en="Install QR Meow">安裝 QR 喵</span></button>
+        <p id="install-note" class="fine"></p>
+      </section>
+      <section id="privacy" hidden>
+        <p data-en="The code stores your link directly. No account, tracking redirect or subscription. The printed code keeps working as long as your original link does.">QR Code 直接寫入你的網址。免帳號、免訂閱，沒有本站轉址。只要原網址有效，印好的碼就能用。</p>
+        <p data-en="Links stay on your device during generation. We never open them or keep a history. Anyone with the image can read the full link. Only share links meant for others.">製作時，網址只在裝置上處理。QR 喵不會開啟該網址，也不保留歷史。拿到圖片的人都能讀出完整網址，請留意分享權限。</p>
+        <p data-en="The app saves your language and sound preferences, and may cache app files for offline use. GitHub Pages may log visits to the site itself.">瀏覽器會記住語言及音效偏好，並可快取程式供離線使用。代管網站的 GitHub Pages 可能記錄造訪本站的連線資訊。</p>
+        <p id="offline-status" class="fine" role="status"></p>
+        <a href="https://github.com/lignifyart-maker/qr-meow" class="text-link" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </section>
+    </div>
+  </dialog>
+  <dialog id="scan-view" aria-labelledby="scan-title">
+    <div class="modal scan-modal">
+      <button class="close" id="scan-close" aria-label="關閉" autofocus><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <h2 id="scan-title" data-en="Scan to open">掃一下，帶著走</h2>
+      <img id="scan-image" alt="QR Code">
+      <input type="text" id="scan-url" readonly dir="ltr" aria-label="URL" spellcheck="false">
+      <div class="scan-actions">
+        <button class="key" id="copy-link"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-en="Copy link">複製網址</span></button>
+        <button class="key primary" id="save-scan"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span data-en="Save PNG">下載 PNG</span></button>
+      </div>
+      <p id="scan-note" class="fine" role="status" hidden></p>
+    </div>
+  </dialog>
+  <noscript>請開啟 JavaScript 以在本機產生 QR Code。 · JavaScript is required to generate a QR code locally.</noscript>
+</body>
+</html>
