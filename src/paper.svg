@@ -1,0 +1,9 @@
+<svg viewBox="0 0 440 526" class="paper" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <path id="ticket" d="M87 155H353Q372 155 372 174V487Q372 500 361 493L353 487L334 499L315 487L296 499L277 487L258 499L239 487L220 499L201 487L182 499L163 487L144 499L125 487L106 499L87 487L79 493Q68 500 68 487V174Q68 155 87 155Z"/>
+  </defs>
+  <use href="#ticket" fill="#f4cc97" transform="translate(1 6)" stroke-width="4.5" stroke="#492b23" stroke-linejoin="round"/>
+  <use href="#ticket" fill="#fff" stroke-width="5" stroke="#492b23" stroke-linejoin="round"/>
+  <path d="M72 176Q72 158 90 159H350Q369 158 368 178C358 168 342 168 327 172Q308 215 281 173L161 172Q129 216 105 172Q85 167 72 176Z" fill="#fff1dd"/>
+  <path d="M84 436H356" stroke-width="2.7" stroke="#ecd3b6" stroke-linecap="round" stroke-dasharray="6 8"/>
+</svg>

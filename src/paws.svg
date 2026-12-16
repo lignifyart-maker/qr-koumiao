@@ -1,0 +1,29 @@
+<svg viewBox="0 0 440 526" class="paw-layer" fill="none" stroke="#492b23" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <g id="soft-paw">
+      <path d="M-34 0C-34-20-18-31 0-31C18-31 34-20 34 0C34 15 26 23 14 21Q1 27-10 22C-24 26-34 15-34 0Z" fill="#fff8e9"/>
+      <path d="M-30 0Q-26 22-12 14Q-3 23 12 14Q26 20 31-2Q32 20 14 18Q2 24-10 19Q-29 22-30 0" stroke="none" fill="#ffdfb9"/>
+      <path d="M-12 18Q-16 13-13 6M13 18Q16 13 13 6" stroke-width="3.8"/>
+      <path d="M-22-12Q-18-19-9-20" stroke="#fff" stroke-width="6"/>
+    </g>
+    <g id="pad">
+      <path d="M-35 2C-40-8-35-18-26-19Q-24-34-11-31Q0-41 11-31Q24-34 26-19C35-18 40-8 35 2Q36 29 0 31Q-36 29-35 2Z" fill="#fff9ec"/>
+      <g fill="#ff9e91" stroke="none">
+        <ellipse cx="-23" cy="-5" rx="6" ry="8" transform="rotate(-24 -23 -5)"/>
+        <ellipse cx="23" cy="-5" rx="6" ry="8" transform="rotate(24 23 -5)"/>
+        <ellipse cx="-8" cy="-16" rx="6.4" ry="8.3" transform="rotate(-10 -8 -16)"/>
+        <ellipse cx="8" cy="-16" rx="6.4" ry="8.3" transform="rotate(10 8 -16)"/>
+        <path d="M-18 11Q-9-3 0-2Q9-3 18 11Q22 23 8 20Q0 18-8 20Q-22 23-18 11"/>
+      </g>
+    </g>
+    <g id="rays" stroke="#ff8f41" stroke-width="5">
+      <path d="M-48-12l-13-7M-46 3l-16 6M-39 19l-7 11"/>
+    </g>
+  </defs>
+  <g transform="translate(125 163) rotate(-5)">
+    <g class="paw paw-a"><use href="#soft-paw" class="toes"/><use href="#pad" class="beans"/><use href="#rays" class="rays"/></g>
+  </g>
+  <g transform="translate(315 163) scale(-1 1) rotate(-5)">
+    <g class="paw paw-b"><use href="#soft-paw" class="toes"/><use href="#pad" class="beans"/><use href="#rays" class="rays"/></g>
+  </g>
+</svg>

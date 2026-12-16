@@ -1,0 +1,17 @@
+<svg viewBox="0 0 200 200" aria-hidden="true" class="sample" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="9">
+  <defs>
+    <g id="corner">
+      <rect x="5" y="5" width="46" height="46" rx="10"/>
+      <rect x="18.5" y="18.5" width="19" height="19" rx="5" stroke="none" fill="currentColor"/>
+    </g>
+  </defs>
+  <use href="#corner"/><use href="#corner" x="144"/><use href="#corner" y="144"/>
+  <path d="M70 5v20h15V5h12m16 0h16v15M69 50h10V39h20V25h13m-12 26h12V38h17v12M5 69h22v17h18V69h11m-51 17v25h20V98M5 130h10m12 0h19v-15h10M45 99h6m18 48v13h14v18H69v17h25m5-45v10h14v-14h16v15m-29 18h13v16m15 0v-15h18v-32h14v18h19v-19h16v15m-48 33h13v-14m18 14v-14h17M150 70h28v15h17v-15M149 100h13V86m-14 30h13v14h17v-15h17m-17-15h17m0 30v1"/>
+  <g transform="translate(100 101) rotate(-12)" fill="#ffaf83" stroke="none">
+    <ellipse cx="-27" cy="-5" rx="7.9" ry="11.3" transform="rotate(-26 -27 -5)"/>
+    <ellipse cx="27" cy="-5" rx="7.9" ry="11.3" transform="rotate(26 27 -5)"/>
+    <ellipse cx="-10" cy="-20" rx="8.4" ry="12" transform="rotate(-9 -10 -20)"/>
+    <ellipse cx="10" cy="-20" rx="8.4" ry="12" transform="rotate(9 10 -20)"/>
+    <path d="M-21 14C-12-6 11-7 21 14C27 27 18 34 6 30Q0 28-6 30C-18 34-27 27-21 14Z"/>
+  </g>
+</svg>

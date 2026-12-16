@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" class="icons"><defs>
+<symbol viewBox="0 0 24 24" id="i-volume"><path d="M3 8h4l5-4v16l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-mute"><path d="M3 8h4l5-4v16l-5-4H3zM16 9l6 6m0-6-6 6"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-link"><path d="M13.5 6 16 3.5a4.5 4.5 0 0 1 6.4 6.4l-4.6 4.6a4.5 4.5 0 0 1-6.4 0M10.5 18 8 20.5a4.5 4.5 0 0 1-6.4-6.4l4.6-4.6a4.5 4.5 0 0 1 6.4 0" transform="translate(1.2 1.2) scale(.9)"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-paste"><path d="M9 5H6Q4 5 4 7V20Q4 22 6 22H18Q20 22 20 20V7Q20 5 18 5H15M9 12h6M9 16h4"/><rect x="8" y="2" width="8" height="5.5" rx="2"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-close"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-copy"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V5q0-3 3-3h8a2 2 0 0 1 2 2v1"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-down"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-check"><path d="m4 12 5 5L20 6"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-download"><path d="M12 3v12m-5-5 5 5 5-5M3 15v3q0 3 3 3h12q3 0 3-3v-3"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-share"><path d="M12 15V2m-5 5 5-5 5 5M6 10H5q-2 0-2 2v7q0 3 3 3h12q3 0 3-3v-7q0-2-2-2h-1"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-shield"><path d="M12 2q4 3 9 3v6q0 7-9 11-9-4-9-11V5q5 0 9-3ZM8.5 12l2.5 2.5 5-5"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-star"><path fill="#ffd66e" d="m12 2 3 6.4 7 1.1-5 4.9 1 7-6-3.3-6 3.3 1-7-5-4.9 7-1.1Z"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-book"><path d="M5 5q0-3 3-3h8q3 0 3 3v16l-7-4-7 4Z"/><path d="M9 9h6m-3-3v6"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-globe"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.2" ry="10"/><path d="M2 12h20"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-info"><circle cx="12" cy="12" r="10"/><path d="M12 11v5m0-9h.01"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-paw">
+  <g stroke="none" fill="currentColor" transform="rotate(-10 12 12)">
+    <ellipse cx="3.6" cy="10" rx="2.4" ry="3.4" transform="rotate(-23 3.6 10)"/><ellipse cx="20.4" cy="10" rx="2.4" ry="3.4" transform="rotate(23 20.4 10)"/>
+    <ellipse cx="9" cy="5.5" rx="2.6" ry="3.6" transform="rotate(-9 9 5.5)"/><ellipse cx="15" cy="5.5" rx="2.6" ry="3.6" transform="rotate(9 15 5.5)"/>
+    <path d="M5 16Q12 4 19 16Q22 24 14 21Q12 20 10 21Q2 24 5 16Z"/>
+  </g>
+</symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.66 22.6c.58.1.79-.25.79-.56v-2.16c-3.22.7-3.9-1.36-3.9-1.36-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.17.08 1.79 1.2 1.79 1.2 1.03 1.78 2.72 1.27 3.38.97.1-.75.4-1.26.74-1.55-2.57-.29-5.28-1.29-5.28-5.74 0-1.27.45-2.31 1.2-3.13-.12-.3-.52-1.48.11-3.08 0 0 .98-.32 3.19 1.19a11.09 11.09 0 0 1 5.8 0c2.21-1.51 3.18-1.19 3.18-1.19.64 1.6.24 2.78.12 3.08a4.53 4.53 0 0 1 1.2 3.13c0 4.46-2.71 5.45-5.3 5.74.42.36.79 1.06.79 2.15v3.15c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></symbol>
+</defs></svg>
