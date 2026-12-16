@@ -6,8 +6,8 @@ import QR from 'qrcode'
 test('a saved numeric fragment preserves exact colours, a merged delay and a long delay',()=>{
   // This example is deliberately frozen. Changing the encoder must never
   // make an already shared compact image unreadable.
-  const token='96906431068422939548654020242868737592418634995643714'
-  const reader=new GifReader(restoreGif(token))
+  const threeByTwoGif='96906431068422939548654020242868737592418634995643714'
+  const reader=new GifReader(restoreGif(threeByTwoGif))
   expect([reader.width,reader.height,reader.numFrames()]).toEqual([3,2,2])
   const out=Buffer.alloc(24)
   for(const [i,colors,delay] of [[0,[0,1,0,1,0,0],23],[1,[2,1,0,0,0,1],350]]) {
@@ -15,7 +15,7 @@ test('a saved numeric fragment preserves exact colours, a merged delay and a lon
     expect(colors.map((_,j)=>out.readUIntBE(j*4,3))).toEqual(colors.map(c=>[0x214299,0x70ff76,0xee1512][c]))
     expect(reader.frameInfo(i).delay).toBe(delay)
   }
-  expect(()=>restoreGif('0'+token)).toThrow()
+  expect(()=>restoreGif('0'+threeByTwoGif)).toThrow()
   expect(()=>restoreGif('8'.repeat(601))).toThrow()
 })
 
