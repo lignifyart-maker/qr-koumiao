@@ -43,6 +43,8 @@ Open `#media` for the file picker or `#gif` to process the sample. Keep both ima
 
 The hosted build points image codes to the page serving the app. Use a publicly reachable URL for sharing. The standalone HTML uses the build's Pages URL for the viewer. The offline reader recovers the bytes without navigating to an embedded address. Only the app shell is cached. Fragments are visible to browsers, scanners and anyone with the link.
 
+Opening a GIF prepares a separate download in a worker. `enlargeGif` in `src/gif.ts` composites the small image frames, resamples them to a 340-pixel long edge, and writes a GIF with a shared palette and the original frame delays and loop setting. The download uses only the thumbnail bytes, including in reduced-motion mode. The viewer cancels pending work and releases the object URL on close. `tests/check-gif.mjs` compares decoded downloads with the source thumbnail across the entire frame.
+
 The input cap is 32 MiB. GIF processing also limits screen area, frame count and total work to bound memory and processing time. A new drop cancels the prior job. Keep `blob:` workers and `data:`/ `blob:` images available when adding a Content Security Policy. The worker is bundled into both builds.
 
 ## Self-hosting

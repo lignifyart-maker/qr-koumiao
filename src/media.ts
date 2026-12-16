@@ -1,7 +1,7 @@
 import { GifReader } from 'omggif'
 import { MAX_BYTES } from './qr'
 import { digits, restoreGif } from './compact'
-import type { GifResult } from './gif'
+import { enlargeGif, type GifResult } from './gif'
 import type { MediaJob } from './media-worker'
 
 declare const PUBLIC_HOME: string
@@ -51,6 +51,18 @@ function run<T>(job: MediaJob, signal: AbortSignal) {
     worker.onerror = e => { e.preventDefault(); finish(); reject(Error('worker')) }
     worker.postMessage(job,[job.data.buffer as ArrayBuffer])
   })
+}
+
+export async function gifDownload(p: Pocket, signal: AbortSignal) {
+  const decode = () => from64(p.src.slice(p.src.indexOf(',')+1))
+  const {bytes,width,height} = await run<ReturnType<typeof enlargeGif>>({kind:'enlarge',data:decode()},signal)
+    .catch(error=>{
+      // Some embedded viewers prohibit blob workers. This path is bounded
+      // by the same 96 px, 16-frame limit as the worker.
+      if (signal.aborted || error.message!=='worker') throw error
+      return enlargeGif(decode())
+    })
+  return {blob:new Blob([bytes],{type:'image/gif'}),width,height}
 }
 
 function kind(s: string) {

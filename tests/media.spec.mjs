@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { sampleGif } from '../scripts/pocket-demo.mjs'
 import { restoreGif } from '../src/compact.ts'
+import { checkGifDownload } from './check-gif.mjs'
 
 const heart = Buffer.from(sampleGif())
 const asset = {name:'heart.gif',mimeType:'image/gif',buffer:heart}
@@ -35,6 +36,7 @@ async function send(page,kind='drop',files=[asset]) {
   },{kind,files:files.map(({name,mimeType,buffer})=>({name,mimeType,b64:buffer.toString('base64')}))})
 }
 async function download(page,id) {
+  if (id==='#save-media') await expect(page.locator(id)).toHaveAttribute('href',/^(blob:|data:image)/)
   const waiting=page.waitForEvent('download')
   await page.locator(id).click()
   return readFile(await (await waiting).path())
@@ -84,7 +86,12 @@ test('a drop on the link page produces a real animated GIF, visible to a fresh r
   expect(gif.duration).toBe(inspect(heart).duration)
   await page.locator('#photo-preview').click()
   await expect(page.locator('#view-image')).toHaveAttribute('src',src)
+  await expect(page.locator('#view-size')).toContainText('340 × 340 px')
+  await expect(page.locator('#save-media')).toHaveAttribute('download','qr-koumiao-340x340.gif')
+  const preview=await download(page,'#save-media')
+  checkGifDownload(preview,bytes)
   await page.locator('#viewer-done').click()
+  await expect(page.locator('#save-media')).not.toHaveAttribute('href',/.+/)
   await page.locator('.print').click()
   await expect(page.locator('#scan-url')).toHaveValue(url)
   await page.locator('#scan-close').click()
@@ -100,7 +107,8 @@ test('a drop on the link page produces a real animated GIF, visible to a fresh r
     expect(requests.every(u=>u.startsWith(baseURL) && !/[?#]/.test(u))).toBe(true)
     expect(await p.evaluate(()=>JSON.stringify(localStorage))).not.toContain('R0lG')
     const saved=await download(p,'#save-media')
-    expect(saved.equals(bytes)).toBe(true)
+    checkGifDownload(saved,bytes)
+    expect(saved.equals(preview)).toBe(true)
     await p.locator('#viewer-done').click()
     await expect(p.locator('#choose-file')).toBeVisible()
   } finally { await recipient.close() }
@@ -115,7 +123,7 @@ test('offline files generate a public viewer link and recover the GIF from the P
   await page.goto(offline)
   await page.locator('#media-mode').click()
   await page.locator('#media-file').setInputFiles(asset)
-  const {url,data,src}=await extract(page)
+  const {url,data,src,bytes}=await extract(page)
   expect(url).toMatch(/^https:\/\/[^/]+\.github\.io\/.*v\.html#g=/)
   const reader=await context.newPage()
   await reader.goto(offline)
@@ -123,6 +131,7 @@ test('offline files generate a public viewer link and recover the GIF from the P
   await reader.locator('#qr-file').setInputFiles({name:'qr.png',mimeType:'image/png',buffer:data})
   await expect(reader.locator('#view-image')).toHaveAttribute('src',src)
   await expect(reader.locator('#viewer')).toBeVisible()
+  checkGifDownload(await download(reader,'#save-media'),bytes)
   expect(network).toEqual([])
 })
 
@@ -141,6 +150,7 @@ test('the same file can switch densities, old links play and a replacement start
   const recipient=await context.newPage()
   await recipient.goto(detailed.url)
   await expect(recipient.locator('#view-image')).toHaveAttribute('src',detailed.src)
+  checkGifDownload(await download(recipient,'#save-media'),detailed.bytes)
   await recipient.close()
   await page.locator('#easy-code').click()
   expect((await extract(page)).url).toBe(easy.url)
@@ -184,6 +194,7 @@ test('very detailed photographs are resized, preserving orientation and aspect',
   await page.goto(url)
   await expect(page.locator('#view-image')).toHaveAttribute('src',src)
   await expect(page.locator('#toggle-gif')).toBeHidden()
+  expect((await download(page,'#save-media')).equals(bytes)).toBe(true)
 })
 
 test('a partial-frame GIF preserves transparency, restore-previous and clear-to-background',async({page})=>{
@@ -208,6 +219,56 @@ test('a partial-frame GIF preserves transparency, restore-previous and clear-to-
   expect(rgb(2,7,7)).toBe(0x0000ff)
   expect(rgb(3,7,7)).toBe(0xffffff)
   expect(rgb(3,3,3)).toBe(0x00ff00)
+  await page.locator('#photo-preview').click()
+  checkGifDownload(await download(page,'#save-media'),bytes)
+})
+
+test('a tiny change and finite loop count survive saving even when the browser blocks workers',async({page})=>{
+  const data=Buffer.alloc(4096)
+  const writer=new GifWriter(data,96,96,{palette:[0xffffff,0xef0922],loop:3})
+  writer.addFrame(0,0,96,96,Buffer.alloc(96*96),{delay:10,disposal:1})
+  writer.addFrame(0,0,1,1,Buffer.from([1]),{delay:8,disposal:1})
+  const source=data.subarray(0,writer.end())
+  await page.addInitScript(()=>{
+    window.Worker=class { constructor(){ throw new Error('Worker unavailable') } }
+  })
+  await page.goto('./#p='+source.toString('base64url'))
+  const saved=await download(page,'#save-media')
+  checkGifDownload(saved,source)
+  const {frames}=inspect(saved)
+  expect(frames[0].equals(frames[1])).toBe(false)
+  expect(frames[1][1]).toBeLessThan(90)
+})
+
+test('closing while a GIF is being prepared cancels that download and releases its replacement',async({page})=>{
+  await page.goto('./#gif')
+  const {bytes}=await extract(page)
+  await page.evaluate(()=>{
+    const Original=window.Worker
+    window.Worker=class extends Original {
+      postMessage(job,transfer) {
+        if(job.kind==='enlarge'){
+          window.Worker=Original
+          this.addEventListener('message',()=>{ throw Error('Cancelled job finished') })
+          return
+        }
+        super.postMessage(job,transfer)
+      }
+      terminate() { window.cancelled=true; super.terminate() }
+    }
+  })
+  const save=page.locator('#save-media')
+  await page.locator('#photo-preview').click()
+  await expect(save).toHaveAttribute('aria-disabled','true')
+  await expect(save).not.toHaveAttribute('href',/.+/)
+  await page.locator('#viewer-close').click()
+  await page.waitForFunction(()=>window.cancelled)
+  await page.locator('#photo-preview').click()
+  const file=await download(page,'#save-media')
+  checkGifDownload(file,bytes)
+  await expect(save).toHaveAttribute('href',/^blob:/)
+  await page.locator('#viewer-done').click()
+  await expect(save).not.toHaveAttribute('href',/.+/)
 })
 
 test('a newer paste or cancellation wins and no old code can be exported',async({page})=>{
@@ -262,6 +323,7 @@ test('reduced motion starts with a still and preserves the actual animated file'
   expect(src).toMatch(/^data:image\/png/)
   await page.locator('#photo-preview').click()
   await expect(page.locator('#view-image')).toHaveAttribute('src',src)
+  checkGifDownload(await download(page,'#save-media'),bytes)
   await page.locator('#toggle-gif').click()
   await expect(page.locator('#view-image')).toHaveAttribute('src','data:image/gif;base64,'+bytes.toString('base64'))
   await page.locator('#toggle-gif').click()
@@ -287,6 +349,12 @@ test('dropping a large moving GIF on the URL field samples frames and keeps real
   expect(Math.max(gif.width,gif.height)).toBeLessThanOrEqual(96)
   await expect(page.locator('#mini-size')).toContainText('→')
   await expect(page.locator('#drop-veil')).toBeHidden()
+  await page.locator('#photo-preview').click()
+  const saved=await download(page,'#save-media')
+  const result=checkGifDownload(saved,bytes)
+  expect(result.width).toBe(340)
+  expect(result.height).toBeLessThan(340)
+  await page.locator('#viewer-done').click()
   await page.locator('#replace-file').click()
   await page.locator('#media-file').setInputFiles(asset)
   await expect(page.locator('#mini-size')).toContainText('9 →')
@@ -354,5 +422,5 @@ test('the recipient sees a smooth large image and can fill the screen without ch
   await zoom.click()
   await photo.click()
   await expect(zoom).toHaveAttribute('aria-pressed','false')
-  expect((await download(page,'#save-media')).equals(bytes)).toBe(true)
+  checkGifDownload(await download(page,'#save-media'),bytes)
 })

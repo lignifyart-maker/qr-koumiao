@@ -15,8 +15,9 @@ The first paw leaves a faint print. Three quick taps darken it. **The download i
 1. Drop one original `.gif` anywhere on the page. On a phone, tap **Photo / GIF → Choose**. JPG, PNG and still WebP also work.
 2. GIFs default to **Easy scan**, which limits the QR grid to 57 × 57 modules. Tap **Preview GIF** to see what someone will receive. Choose **More detail** to trade a denser code for more image data.
 3. Tap the QR code to enlarge it or send its PNG. **Scan and open the link to see the animation enlarged. Tap the image for a full-screen view.** No download required. With reduced motion enabled, tap **Play GIF**.
+4. Tap **Save GIF** to download just the animation. Its longer side will be **340 pixels**. The file keeps the thumbnail’s proportions, timing and loop settings, even if the viewer is showing a still.
 
-The viewer scales the thumbnail smoothly to fit the screen. The result may look soft. For example, Easy scan turns the 128 × 128, nine-frame cat sample into a 13 × 13 animation with eight frames. Enlarging the image on the receiving device leaves the QR grid unchanged.
+The viewer scales the thumbnail smoothly to fit the screen. The result may look soft. For example, Easy scan turns the 128 × 128, nine-frame cat sample into a 13 × 13 animation with eight frames. Saving it produces a **340 × 340 GIF with eight frames**. Enlargement happens on the receiving device and works with previously shared codes.
 
 The original file stays on your device. The viewer link carries the small image in its [URL fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment). Anyone with the code or the full link can view it. The first visit normally needs an internet connection to load the viewer. Already have the QR image on your phone? Open **Photo / GIF → Read QR** to recover it locally, even in the standalone edition.
 

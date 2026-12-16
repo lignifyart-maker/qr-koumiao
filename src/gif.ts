@@ -1,5 +1,5 @@
 import { GifReader, GifWriter } from 'omggif'
-import { applyPalette, quantize } from 'gifenc'
+import { applyPalette, GIFEncoder, quantize } from 'gifenc'
 import { packFrames } from './compact'
 
 type Frame = { pixels: Uint8Array; delay: number }
@@ -142,6 +142,87 @@ function compose(reader: GifReader, data: Uint8Array) {
     }
   }
   return {w,h,frames:reduce(frames,frameLimit)}
+}
+
+// Match the phone preview with smooth, centre-aligned interpolation. Work
+// only on the decoded thumbnail pixels, independent of the viewer and its UI.
+function enlargeFrame(src: Uint8Array, w: number, h: number, out: Uint8Array, width: number, height: number) {
+  let dest=0
+  for (let y=0; y<height; y++) {
+    const sy = Math.max(0,(y+.5)*h/height-.5)
+    const y0 = Math.floor(sy), y1 = Math.min(y0+1,h-1), fy = sy-y0
+    for (let x=0; x<width; x++) {
+      const sx = Math.max(0,(x+.5)*w/width-.5)
+      const x0 = Math.floor(sx), x1 = Math.min(x0+1,w-1), fx = sx-x0
+      const a = (y0*w+x0)*4, b = (y0*w+x1)*4
+      const c = (y1*w+x0)*4, d = (y1*w+x1)*4
+      for (let k=0; k<3; k++) {
+        const top = src[a+k]*(1-fx)+src[b+k]*fx
+        const bottom = src[c+k]*(1-fx)+src[d+k]*fx
+        out[dest++] = Math.round(top*(1-fy)+bottom*fy)
+      }
+      out[dest++] = 255
+    }
+  }
+}
+
+// Sample all poses for a single palette, capping the cost of quantization.
+// A repeatable sample avoids colour changes between successive downloads.
+function downloadPalette(rgba: Uint8Array, frames: Frame[]) {
+  // Reserve the thumbnail's colours first. A small blink can occur at a
+  // single pixel in just one frame and fall between the gradient samples.
+  const originals = new Set<number>()
+  for (const {pixels} of frames) {
+    for (let i=0; i<pixels.length && originals.size<64; i+=4) {
+      originals.add((pixels[i]<<16)|(pixels[i+1]<<8)|pixels[i+2])
+    }
+  }
+  const palette = Array.from(originals,rgb=>[rgb>>16,(rgb>>8)&255,rgb&255])
+  const pixels = new Uint32Array(rgba.buffer)
+  const step = Math.ceil(pixels.length/4096)
+  const samples = new Uint32Array(Math.ceil(pixels.length/step))
+  let seed = 1
+  for (let i=0,j=0; i<pixels.length; i+=step) {
+    seed = seed*16807%2147483647
+    samples[j++] = pixels[Math.min(i+seed%step,pixels.length-1)]
+  }
+  return palette.concat(quantize(new Uint8Array(samples.buffer),256-palette.length,{format:'rgb565'}))
+}
+
+// A very light ordered dither reduces bands in soft gradients. Use the same
+// offset at the same position in every frame so still areas do not flicker.
+function dither(rgba: Uint8Array, width: number, height: number) {
+  const matrix = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(n=>Math.round((n-7.5)*2/7.5))
+  for (let i=0; i<rgba.length; i+=4) {
+    const pixel = (i/4)%(width*height)
+    const offset = matrix[(Math.floor(pixel/width)&3)*4+(pixel%width&3)]
+    for (let c=0; c<3; c++) rgba[i+c] = Math.max(0,Math.min(255,rgba[i+c]+offset))
+  }
+}
+
+// A download gets a new GIF. The small image in the QR stays untouched.
+export function enlargeGif(data: Uint8Array) {
+  const reader = new GifReader(data)
+  if (reader.width>side || reader.height>side || reader.numFrames()>frameLimit) throw Error('invalid')
+  const {w,h,frames} = compose(reader,data)
+  const scale = 340/Math.max(w,h)
+  const width = Math.max(1,Math.round(w*scale))
+  const height = Math.max(1,Math.round(h*scale))
+  const size = width*height
+  const rgba = new Uint8Array(size*4*frames.length)
+  frames.forEach(({pixels},i) => enlargeFrame(pixels,w,h,rgba.subarray(i*size*4),width,height))
+  const palette = downloadPalette(rgba,frames)
+  dither(rgba,width,height)
+  const indexed = applyPalette(rgba,palette,'rgb565')
+  const encoder = GIFEncoder()
+  const repeat = reader.loopCount() ?? -1
+  for (let i=0; i<frames.length; i++) {
+    encoder.writeFrame(indexed.subarray(i*size,(i+1)*size),width,height,{
+      palette:i===0 ? palette : undefined, delay:reader.frameInfo(i).delay*10, repeat, dispose:1
+    })
+  }
+  encoder.finish()
+  return {bytes:encoder.bytes(),width,height}
 }
 
 // Use a common palette and store just the rectangle that changed. Identical

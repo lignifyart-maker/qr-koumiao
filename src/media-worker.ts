@@ -1,8 +1,9 @@
 import jsQR from 'jsqr'
-import { fitGif } from './gif'
+import { enlargeGif, fitGif } from './gif'
 
 export type MediaJob =
   | { kind:'gif'; data:Uint8Array; limit:number; compact:boolean }
+  | { kind:'enlarge'; data:Uint8Array }
   | { kind:'read'; data:Uint8ClampedArray; width:number; height:number }
 
 function readCode({data,width,height}: Extract<MediaJob,{kind:'read'}>) {
@@ -32,6 +33,9 @@ self.onmessage = ({data:job}: MessageEvent<MediaJob>) => {
   try {
     if (job.kind === 'gif') {
       self.postMessage({result:fitGif(job.data,job.limit,job.compact)})
+    } else if (job.kind === 'enlarge') {
+      const result = enlargeGif(job.data)
+      self.postMessage({result},{transfer:[result.bytes.buffer]})
     } else {
       self.postMessage({result:readCode(job)})
     }

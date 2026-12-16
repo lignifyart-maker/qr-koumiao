@@ -1,4 +1,4 @@
-import { processFile, sample, unpack, type Pocket } from './media'
+import { gifDownload, processFile, sample, unpack, type Pocket } from './media'
 
 declare const PUBLIC_HOME: string
 const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -7,6 +7,8 @@ const reader = get<HTMLInputElement>('qr-file')
 const viewer = get<HTMLDialogElement>('viewer')
 const photo = get<HTMLImageElement>('view-image')
 const zoom = get<HTMLButtonElement>('view-zoom')
+const save = get<HTMLAnchorElement>('save-media')
+const saveLabel = save.querySelector('span')!
 const mini = get<HTMLImageElement>('mini')
 const veil = get('drop-veil')
 const reduced = matchMedia('(prefers-reduced-motion:reduce)')
@@ -15,6 +17,7 @@ export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:
   let active = false, reading = false
   let packed: Pocket | undefined
   let job: AbortController | undefined
+  let download: AbortController | undefined
   let error = ''
   let playing = !reduced.matches
   let gifInput: File | undefined
@@ -93,21 +96,68 @@ export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:
     event.preventDefault()
     enlarge(false)
   }
+  function clearDownload() {
+    download?.abort()
+    download = undefined
+    if (save.href.startsWith('blob:')) URL.revokeObjectURL(save.href)
+    save.removeAttribute('href')
+    save.removeAttribute('aria-disabled')
+    save.removeAttribute('aria-busy')
+  }
+
+  // Prepare in the background so a tap follows a normal download link, even
+  // on mobile browsers. Never capture the dialog or the still-frame preview.
+  async function prepareDownload(p: Pocket) {
+    clearDownload()
+    const size = get('view-size')
+    const note = get('view-note')
+    if (p.format!=='gif') {
+      size.textContent = dimensions(p,false)+' · '+p.bytes.toLocaleString('en-US')+' bytes'
+      note.textContent = t('這是碼裡的縮圖，點一下可以放大看。','The thumbnail fits inside the QR code. Tap the image for a larger view.')
+      save.download = 'qr-koumiao-mini.'+p.format
+      saveLabel.textContent = t('存小圖','Save photo')
+      save.href = p.src
+      return
+    }
+    download = new AbortController()
+    const {signal} = download
+    size.textContent = t('正在放大 GIF…','Enlarging GIF…')
+    note.textContent = t('點圖可看全螢幕。存檔只會保留 GIF。','Tap for full screen. Only the GIF is saved.')
+    saveLabel.textContent = t('準備中…','Preparing…')
+    save.setAttribute('aria-disabled','true')
+    save.setAttribute('aria-busy','true')
+    try {
+      const {blob,width,height} = await gifDownload(p,signal)
+      if (signal.aborted || !viewer.open) return
+      save.download = 'qr-koumiao-'+width+'x'+height+'.gif'
+      save.href = URL.createObjectURL(blob)
+      saveLabel.textContent = t('存 GIF','Save GIF')
+      size.textContent = t('存檔尺寸 ','Saves at ')+dimensions({...p,width,height},false)
+    } catch {
+      if (signal.aborted || !viewer.open) return
+      size.textContent = dimensions(p,false)
+      note.textContent = t('無法放大，目前只能儲存縮圖。','Could not enlarge this GIF. You can still save the thumbnail.')
+      save.download = 'qr-koumiao-mini.gif'
+      saveLabel.textContent = t('存縮圖','Save small GIF')
+      save.href = p.src
+    } finally {
+      if (!signal.aborted) {
+        save.removeAttribute('aria-disabled')
+        save.removeAttribute('aria-busy')
+      }
+    }
+  }
+
   function view(p: Pocket, preview: boolean) {
     enlarge(false)
     viewer.style.setProperty('--ratio',String(p.width/p.height))
     get('viewer-title').textContent = preview ? t('掃碼後會看到','What they’ll see')
       : p.frames>1 ? t('收到一張小動圖！','A tiny GIF for you!') : t('收到一張小照片！','A tiny photo for you!')
-    get('view-size').textContent = dimensions(p,false)+' · '+p.bytes.toLocaleString('en-US')+' bytes'
     get('viewer-done').textContent = preview ? t('回到 QR Code','Back to QR') : t('我也要做','Make my own')
     get('viewer-done').onclick = () => {
       viewer.close()
       if (!preview) { switchMode(true); get('choose-file').focus() }
     }
-    const save = get<HTMLAnchorElement>('save-media')
-    save.href = p.src
-    save.download = 'qr-koumiao-mini.'+p.format
-    save.querySelector('span')!.textContent = p.format==='gif' ? t('存 GIF','Save GIF') : t('存小圖','Save photo')
     const toggle = get('toggle-gif')
     toggle.hidden = p.frames<=1
     function playback() {
@@ -119,6 +169,7 @@ export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:
     playback()
     toggle.onclick = () => { playing = !playing; playback() }
     viewer.showModal()
+    void prepareDownload(p)
     viewer.scrollTop = 0
   }
   get('viewer-close').onclick = () => viewer.classList.contains('expanded') ? enlarge(false) : viewer.close()
@@ -126,7 +177,7 @@ export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:
   viewer.onclose = () => {
     if (viewer.open) return
     photo.removeAttribute('src')
-    get('save-media').removeAttribute('href')
+    clearDownload()
     get('toggle-gif').onclick = get('viewer-done').onclick = null
   }
   function reset() {
