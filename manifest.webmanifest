@@ -7,7 +7,7 @@
   "display": "standalone",
   "theme_color": "#fff9ed",
   "background_color": "#fff9ed",
-  "description": "Paste a link, print a QR code locally with four tiny paw taps.",
+  "description": "Paste a link or drop a photo or animated GIF to make a QR code on your device.",
   "icons": [
     {
       "src": "./icon-192.png",
