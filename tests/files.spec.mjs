@@ -6,6 +6,7 @@ import { GifReader } from 'omggif'
 import { PNG } from 'pngjs'
 import jsQR from 'jsqr'
 import { readCard, packCard } from '../src/file-card.ts'
+import { listenAt, stopServing } from '../scripts/serve.mjs'
 
 const standalone = pathToFileURL('release/qr-koumiao.html').href
 const asset = (name,data,mimeType='application/octet-stream') => ({name,buffer:Buffer.from(data),mimeType})
@@ -208,6 +209,111 @@ test('website and standalone can extract a PDF and read the saved QR offline',as
   }
 })
 
+const testPDF=()=>asset('my-notes.pdf',pdf(),'application/pdf')
+const pdfCard={kind:'slides',label:'PDF',pages:['A walk in the park']}
+const pdfInfo={kind:'file',label:'PDF',size:testPDF().buffer.length}
+const hasReader=()=>caches.match('./pdf-reader.js').then(Boolean)
+
+test('PDF reader loads only on the first content preview and works after an offline reload',async({page})=>{
+  const server=await listenAt(0)
+  const home='http://127.0.0.1:'+server.address().port+'/qr-koumiao/'
+  const requests=[]
+  server.on('request',req=>requests.push(req.method+' '+req.url))
+  try {
+    await page.goto(home+'#gif')
+    await page.waitForFunction(()=>!!navigator.serviceWorker?.controller)
+    await expect(page.locator('#packed')).toBeVisible()
+    const gif=await code(page)
+    await page.goto(gif.url)
+    await expect(page.locator('#viewer')).toBeVisible()
+    await page.locator('#viewer-done').click()
+    await page.locator('#info-only').check()
+    const info=await input(page,testPDF())
+    expect(card(info.url)).toEqual(pdfInfo)
+    await page.goto(info.url)
+    await expect(page.locator('#viewer')).toBeVisible()
+    await page.locator('#viewer-done').click()
+    expect(card((await input(page,asset('broken.pdf','not a PDF'))).url).kind).toBe('file')
+    expect(await page.evaluate(hasReader)).toBe(false)
+    expect(requests.some(r=>r.includes('pdf-reader.js'))).toBe(false)
+
+    expect(card((await input(page,testPDF())).url)).toEqual(pdfCard)
+    expect(await page.evaluate(hasReader)).toBe(true)
+    expect(card((await input(page,testPDF())).url)).toEqual(pdfCard)
+    expect(requests.filter(r=>r.includes('pdf-reader.js'))).toEqual(['GET /qr-koumiao/pdf-reader.js'])
+    expect(requests.every(r=>r.startsWith('GET /qr-koumiao/') && !/[?#]/.test(r))).toBe(true)
+  } finally { await stopServing(server) }
+  await page.reload()
+  expect(card((await input(page,testPDF())).url)).toEqual(pdfCard)
+})
+
+test('first PDF offline gives a private info card and works on retry after reconnecting',async({page})=>{
+  const server=await listenAt(0)
+  const port=server.address().port
+  try {
+    await page.goto('http://127.0.0.1:'+port+'/qr-koumiao/#media')
+    await page.waitForFunction(()=>!!navigator.serviceWorker?.controller)
+  } finally { await stopServing(server) }
+  expect(card((await input(page,testPDF())).url)).toEqual(pdfInfo)
+  await expect(page.locator('#media-tip')).toContainText('請連線後再選一次')
+  expect(await page.evaluate(hasReader)).toBe(false)
+  const back=await listenAt(port)
+  try {
+    expect(card((await input(page,testPDF())).url)).toEqual(pdfCard)
+    expect(await page.evaluate(hasReader)).toBe(true)
+    await expect(page.locator('#media-tip')).not.toContainText('請連線後再選一次')
+  } finally { await stopServing(back) }
+})
+
+test('a PDF opened before service worker activation remains available offline',async({page})=>{
+  const server=await listenAt(0)
+  try {
+    await page.addInitScript(()=>{
+      const sw=navigator.serviceWorker
+      const register=sw.register.bind(sw)
+      const wait=new Promise(resolve=>{window.startInstall=resolve})
+      sw.register=(...args)=>wait.then(()=>register(...args))
+    })
+    await page.goto('http://127.0.0.1:'+server.address().port+'/qr-koumiao/#media')
+    expect(card((await input(page,testPDF())).url)).toEqual(pdfCard)
+    expect(await page.evaluate(hasReader)).toBe(false)
+    await page.evaluate(()=>window.startInstall())
+    await page.waitForFunction(()=>!!navigator.serviceWorker?.controller)
+    await expect.poll(()=>page.evaluate(hasReader)).toBe(true)
+  } finally { await stopServing(server) }
+  await page.reload()
+  expect(card((await input(page,testPDF())).url)).toEqual(pdfCard)
+})
+
+test('an upgrade keeps only matching app assets and an identical previously cached PDF reader',async({page})=>{
+  const server=await listenAt(0)
+  const home='http://127.0.0.1:'+server.address().port+'/qr-koumiao/'
+  try {
+    await page.goto(home+'licenses.txt')
+    await page.evaluate(async home=>{
+      const previous=await caches.open('qr-koumiao:'+home+':old')
+      await previous.add(home+'pdf-reader.js')
+      await previous.put(home+'app.js',new Response('old script'))
+      await previous.put(home+'no-longer-used.js',new Response('unused'))
+      await caches.open('another-project')
+    },home)
+    const hits=[]
+    server.on('request',req=>hits.push(req.url))
+    // Install in the client that created the old cache. An ephemeral WebKit
+    // context can discard a cache when its only client navigates away.
+    await page.evaluate(async()=>{await navigator.serviceWorker.register('./sw.js')})
+    await page.waitForFunction(()=>!!navigator.serviceWorker?.controller)
+    const keys=await page.evaluate(()=>caches.keys())
+    expect(keys).toContain('another-project')
+    expect(keys).not.toContain('qr-koumiao:'+home+':old')
+    expect(await page.evaluate(hasReader)).toBe(true)
+    expect(await page.evaluate(()=>caches.match('./no-longer-used.js').then(Boolean))).toBe(false)
+    expect(hits).not.toContain('/qr-koumiao/pdf-reader.js')
+  } finally { await stopServing(server) }
+  await page.goto(home)
+  expect(card((await input(page,testPDF())).url)).toEqual(pdfCard)
+})
+
 test('photos make proportional animated downloads and PCM audio makes only a silent waveform',async({page,context})=>{
   await page.goto('./#media')
   const picture=new PNG({width:90,height:60})
@@ -240,10 +346,11 @@ test('corrupt and oversized fragments cannot display stale content and long exce
   expect(result.pages[0]).not.toContain('\ufffd')
   for(const fragment of ['f='+url.split('=')[1].slice(0,-1),'f='+'3'.repeat(605),'s=123','f=bad']) {
     await page.goto('./f.html#'+fragment)
+    // Wait for this hashchange, as the previous fragment also left an error.
+    await expect(page).toHaveURL(/\/f\.html$/)
     await expect(page.locator('#media-tip')).toHaveClass('error')
     await expect(page.locator('#viewer')).toBeHidden()
     await expect(page.locator('#actions')).toBeHidden()
-    expect(new URL(page.url()).hash).toBe('')
   }
 })
 

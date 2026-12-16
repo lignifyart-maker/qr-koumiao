@@ -16,6 +16,7 @@ export type Pocket = {
   src: string; payload: string; format: string; width: number; height: number
   frames: number; originalFrames: number; bytes: number
   still: string; card?:Card; ready?:boolean; source?:'photo'|'video'|'gif'|'scan'
+  readerUnavailable?:boolean
 }
 const home = location.protocol === 'file:' ? PUBLIC_HOME : new URL('./',location.href).href
 const prefix = home + '#p='
@@ -361,6 +362,9 @@ export async function processFile(file: File, read: boolean, signal: AbortSignal
     return await show(preview)
   } catch (err) {
     if (signal.aborted) throw err
+    if (label==='PDF' && (err as Error).message==='pdf-reader') {
+      return {...await show(info),readerUnavailable:true}
+    }
     return show(info)
   }
 }

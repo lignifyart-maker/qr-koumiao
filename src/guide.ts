@@ -34,9 +34,10 @@ export function setupGuide(t: (zh:string,english:string) => string, publicHome:s
     el('dialog-title').textContent = privacy ? t('網址和圖片怎麼處理？','How your data is handled') : t('把 QR口苗帶回家','Keep QR口苗 close')
     el('install-note').textContent = local
       ? t('你正在使用單檔版。安裝到手機主畫面時，請先用瀏覽器開啟線上版。','For Home Screen installation, open the online version first.') : ''
-    el('offline-status').textContent = ready
-      ? t('這台裝置已可離線製作 QR Code。','This device is ready to create codes offline.')
-      : t('離線快取還沒就緒，請保持連線再試一次。','The offline cache is not ready. Please reconnect and try again.')
+    el('offline-status').textContent = !ready
+      ? t('離線快取還沒就緒，請保持連線再試一次。','The offline cache is not ready. Please reconnect and try again.')
+      : local ? t('單檔版已可離線製作 QR Code 和預覽 PDF。','The standalone file can create codes and preview PDFs offline.')
+      : t('這台裝置已可離線製作 QR Code。首次預覽 PDF 時請先連線，讓瀏覽器快取預覽程式。','Ready to create codes offline. Open your first PDF while online so the browser can cache the PDF reader.')
   }
   function show(info:boolean) {
     privacy = info

@@ -83,6 +83,7 @@ export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:
     tip.textContent = error ? problem()
       : info.checked ? t('只放入類型和大小，不讀取檔案內容，也不顯示檔名。','Type and size only. No filename or file contents are read into the preview.')
       : !packed ? t('原檔不上傳。只選可信檔案，拿到碼的人都看得到預覽。','No upload. Choose trusted files. Anyone with the code can see the preview.')
+      : packed.readerUnavailable ? t('無法載入 PDF 預覽程式。先顯示類型和大小，請連線後再選一次。','PDF reader unavailable. Showing type and size only. Connect and select the file again.')
       : kind==='file' ? t('無法預覽內容，已改用檔案卡。只有類型和大小，不含檔名。','Preview unavailable. The card shows only type and size, without the name.')
       : kind==='wave' ? t('掃碼可看波形和時長，不含聲音。','A silent waveform with duration. No audio is shared.')
       : kind==='archive' ? t('只列出壓縮檔中的部分類型和數量，不含檔名。','A summary of file types and counts. No filenames.')

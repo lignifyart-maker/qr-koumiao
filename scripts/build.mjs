@@ -100,11 +100,13 @@ const standalone = html
     '</template><script>'+inlineJS+'</script></body>')
 writeFileSync('release/qr-koumiao.html',standalone)
 const template = text('src/sw.js')
-const hash = createHash('sha256').update(template)
+// Include lazy assets in the version, but keep them out of the install budget.
 const paths = [...files.keys()].filter(k=>k!=='licenses.txt')
-for (const file of paths) hash.update(file).update(files.get(file))
-const version = hash.digest('hex').slice(0,16)
-put('sw.js',template.replace('__VERSION__', version).replace('__ASSETS__', JSON.stringify(paths)))
+const manifest = JSON.stringify(Object.fromEntries(paths.map(name=>[
+  name, createHash('sha256').update(files.get(name)).digest('base64')
+])))
+const version = createHash('sha256').update(template).update(manifest).digest('hex').slice(0,16)
+put('sw.js',template.replace('__VERSION__',version).replace('__ASSETS__',manifest))
 // Older installed versions may serve an app.js without the compact decoder.
 // This new path can open any #g= payload on that very first scan. Updated
 // service workers reuse the cached index for it without caching a second app.
@@ -116,5 +118,6 @@ put('f.html',viewer)
 put('.nojekyll','')
 if (existsSync('media/preview.png')) put('preview.png',readFileSync('media/preview.png'))
 for(const [file,data] of files) writeFileSync('dist/'+file,data)
-const size=paths.reduce((n,k)=>n+Buffer.byteLength(files.get(k)),0)
-console.log('QR口苗 '+version+' · '+Math.ceil(size/1024)+' KiB precache · '+home)
+const size=paths.filter(k=>k!=='pdf-reader.js').reduce((n,k)=>n+Buffer.byteLength(files.get(k)),0)
+console.log('QR口苗 '+version+' · '+Math.ceil(size/1024)+' KiB precache · '+
+  Math.ceil(Buffer.byteLength(reader)/1024)+' KiB on-demand PDF reader · '+home)

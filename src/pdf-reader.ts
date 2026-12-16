@@ -19,11 +19,24 @@ export async function pdfPreview(file: File, signal:AbortSignal) {
     }
     function fail() { stop();reject(Error('invalid')) }
     try {
+      const installing = !inline && navigator.serviceWorker && !navigator.serviceWorker.controller
       worker=new Worker(url)
       signal.addEventListener('abort',fail,{once:true})
-      worker.onerror=event=>{event.preventDefault();fail()}
+      worker.onerror=event=>{
+        event.preventDefault()
+        stop()
+        reject(Error(inline ? 'invalid' : 'pdf-reader'))
+      }
       worker.onmessage=event=>{
         if (!('preview' in event.data)) return
+        if (installing) {
+          // The very first preview can finish before the offline shell installs.
+          // Only send a fixed command, never a filename, URL or document bytes.
+          const home=new URL('./',location.href).href
+          void navigator.serviceWorker.ready.then(reg=>{
+            if (reg.scope===home) reg.active?.postMessage('cache-pdf-reader')
+          }).catch(()=>{})
+        }
         const value=event.data.preview
         stop()
         if (value) resolve(value)

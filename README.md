@@ -61,6 +61,7 @@ The original file stays on your device. The viewer link carries the small image 
 
 - **Private.** All encoding and sound synthesis happen on your device. QR口苗 never fetches a preview, stores a URL history or calls a QR service. The web host can log requests for the app itself.
 - **Offline.** Open the [live app](https://lignifyart-maker.github.io/qr-koumiao/) once and check the shield in the footer for cache readiness. For a permanent local copy, save the [standalone HTML](https://github.com/lignifyart-maker/qr-koumiao/releases/latest/download/qr-koumiao.html) and open it directly.
+- **PDF previews.** The web app downloads its PDF reader only when you first preview a PDF. The document stays on your device. Preview one PDF online to cache the reader for offline use. Without the reader, you still get a card with the file type and size. Scanning a preview and choosing **Info only** both work without it. The standalone file includes the reader.
 - **Quiet when you want it.** Toggle sound in the header. Typing updates the code silently. Reduced motion skips paw animations. The site remembers your language and sound preference on this device.
 - **Ready to print.** Exports have a white four-module margin. Always test a physical proof before printing a batch.
 

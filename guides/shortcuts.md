@@ -44,6 +44,8 @@ In Chrome, open the menu and choose Add to Home screen or Install. Copy the link
 
 ## 離線與分享 · Offline and sharing
 
-首次使用時先連線，按頁尾盾牌確認離線快取已就緒。清除網站資料可能移除快取。想留在自己的電腦，請下載 [獨立 HTML](https://github.com/lignifyart-maker/qr-koumiao/releases/latest/download/qr-koumiao.html)。
+首次使用時先連線，按頁尾盾牌確認離線快取已就緒。若要離線預覽 PDF，請先連線預覽一份 PDF，讓瀏覽器另外快取閱讀程式。清除網站資料可能移除快取。也可以下載內建閱讀程式的 [單檔 HTML](https://github.com/lignifyart-maker/qr-koumiao/releases/latest/download/qr-koumiao.html)。
+
+Open the app online and check the shield in the footer before going offline. To preview PDFs offline, preview one PDF while connected so your browser can cache the reader. Clearing site data can remove this cache. The [standalone HTML](https://github.com/lignifyart-maker/qr-koumiao/releases/latest/download/qr-koumiao.html) includes the reader.
 
 Touch the code to enlarge it. On compatible devices, **Share** hands the PNG to the system. If another person is reading on the same phone, include the original clickable URL alongside the image.
