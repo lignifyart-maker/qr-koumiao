@@ -1,7 +1,7 @@
 /* Only cache this app's public, fixed asset list, never arbitrary paths or pasted URLs. */
 const scope = self.registration.scope
 const prefix = 'qr-koumiao:' + scope + ':'
-const version = prefix + 'c979368ac06fe3d5'
+const version = prefix + 'f48450470ebc7983'
 const assets = ["app.js","app.css","fredoka-500.woff2","fredoka-600.woff2","fredoka-675.woff2","round-tc.woff2","round-tc-black.woff2","icon.svg","apple-touch-icon.png","icon-192.png","icon-512.png","manifest.webmanifest","index.html"].map(file => new URL(file, scope).href)
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -22,7 +22,7 @@ self.addEventListener('fetch', event => {
   const path = new URL(event.request.url)
   path.hash = ''
   path.search = ''
-  const target = path.href === scope ? scope + 'index.html' : path.href
+  const target = path.href === scope || path.href === scope+'v.html' ? scope + 'index.html' : path.href
   if (!assets.includes(target)) return
   event.respondWith((async () => {
     const cache = await caches.open(version)
