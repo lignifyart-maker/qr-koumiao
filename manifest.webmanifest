@@ -7,7 +7,7 @@
   "display": "standalone",
   "theme_color": "#fff9ed",
   "background_color": "#fff9ed",
-  "description": "Paste a link or drop a photo or animated GIF to make a QR code on your device.",
+  "description": "Paste a link or drop a file for a QR code with a tiny local preview.",
   "icons": [
     {
       "src": "./icon-192.png",

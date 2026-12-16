@@ -2,16 +2,18 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self' 'sha256-0Kj+rEZ57B9Mdyv0K/2E+O7d+Cfld6VJMsiJi/D106o='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self' blob:; img-src 'self' data: blob:; media-src blob:; manifest-src 'self'; connect-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>QR口苗 — 貼上網址，拍出 QR Code</title>
-  <meta name="description" content="貼上網址，或拖入照片、GIF 讓橘貓自動縮小，四掌印出 QR Code。免費、免登入、原檔不上傳。Turn links, photos and animated GIFs into QR codes locally.">
+  <meta name="description" content="貼上網址，或拖進照片、GIF、PDF 和各種檔案，讓橘貓拍出預覽 QR Code。免費、免登入、原檔不上傳。Turn a link or a file preview into a QR code locally.">
   <meta name="theme-color" content="#fff8e9">
   <meta name="referrer" content="no-referrer">
+  <meta name="format-detection" content="telephone=no,email=no,address=no">
   <meta name="color-scheme" content="light">
   <meta name="apple-mobile-web-app-title" content="QR口苗">
   <meta property="og:title" content="QR口苗">
   <meta property="og:site_name" content="QR口苗">
-  <meta property="og:description" content="貼上網址或拖進 GIF，貓掌拍拍印成 QR Code。掃碼就能看迷你動圖。">
+  <meta property="og:description" content="貼上網址或拖進檔案，貓掌拍拍印成 QR Code。掃碼就能看 GIF 預覽。">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://lignifyart-maker.github.io/qr-koumiao/preview.png">
   <meta property="og:image:width" content="1280">
@@ -83,13 +85,13 @@
             <span class="line-one" data-en="Paste a link.">貼上網址，</span>
             <span class="line-two"><span data-en="Get a">拍出</span> <em>QR Code<svg viewBox="0 0 268 20" aria-hidden="true" preserveAspectRatio="none" class="ink"><path d="M5 14Q111-1 262 8Q134 3 36 16" stroke="#ffbd66" fill="none" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/></svg></em><svg class="rattle" aria-hidden="true" viewBox="0 0 44 43"><path d="M6 21 14 5M20 31 39 23" fill="none" stroke="#e97840" stroke-width="6.2" stroke-linecap="round"/></svg></span>
           </h1>
-          <p class="tagline" data-en="Four little paw taps. You can drop a photo or GIF here, too.">讓貓掌幫你印一張。也可以直接拖進照片或 GIF。</p>
+          <p class="tagline" data-en="Four little paw taps. Drop a file here for a GIF preview.">讓貓掌幫你印一張。也能拖進檔案，做成 GIF 預覽。</p>
         </div>
         <section class="editor" aria-label="QR Code">
           <div class="mode-bar">
-            <div class="modes" role="group" aria-label="URL / GIF">
+            <div class="modes" role="group" aria-label="URL / File">
               <button id="link-mode" aria-pressed="true" aria-controls="field"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg><span data-en="Link">網址</span></button>
-              <button id="media-mode" aria-pressed="false" aria-controls="media-field"><svg class="ic" aria-hidden="true"><use href="#i-photo"/></svg><span data-en="Photo / GIF">照片 / GIF</span></button>
+              <button id="media-mode" aria-pressed="false" aria-controls="media-field"><svg class="ic" aria-hidden="true"><use href="#i-photo"/></svg><span data-en="File / GIF">檔案 / GIF</span></button>
             </div>
             <button id="read-qr" class="text-link" hidden><svg class="ic" aria-hidden="true"><use href="#i-scan"/></svg><span data-en="Read QR">讀取 QR 圖</span></button>
           </div>
@@ -100,11 +102,11 @@
             <button id="paste" class="key primary" type="button"><svg class="ic" aria-hidden="true"><use href="#i-paste"/></svg><span data-en="Paste">貼上</span></button>
           </div>
           <div id="media-field" hidden>
-            <input id="media-file" type="file" accept="image/gif,image/jpeg,image/png,image/webp,.gif,.jpg,.jpeg,.png,.webp" hidden>
+            <input id="media-file" type="file" hidden>
             <input id="qr-file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
             <button id="choose-file" aria-describedby="media-tip">
               <span class="photo-stamp"><svg class="ic" aria-hidden="true"><use href="#i-photo"/></svg></span>
-              <span class="pick-copy"><strong data-en="Drop a photo or GIF">拖進照片或 GIF</strong><small data-en="Auto-fit to one QR code">自動縮小，裝進一張碼</small></span>
+              <span class="pick-copy"><strong data-en="Drop a file">拖進任何檔案</strong><small id="choose-tip" data-en="One file per code">一次一個，掃碼看預覽</small></span>
               <span class="key primary" data-en="Choose">選檔</span>
             </button>
             <div id="media-busy" role="status" hidden>
@@ -116,7 +118,7 @@
                 <span class="thumb"><img id="mini" alt="" draggable="false"><svg class="ic" aria-hidden="true"><use href="#i-zoom"/></svg></span>
                 <span class="pick-copy"><strong id="mini-title"></strong><small id="mini-size"></small></span>
               </button>
-              <button id="replace-file" class="text-link"><span data-en="Change">換圖</span></button>
+              <button id="replace-file" class="text-link"><span data-en="Change">換檔</span></button>
               <button id="reset-file" class="clear"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
             </div>
           </div>
@@ -127,7 +129,7 @@
             </div>
             <div id="media-example" hidden>
               <button id="try-gif" class="text-link"><svg class="ic" aria-hidden="true"><use href="#i-paw"/></svg><span data-en="Try the cat GIF">試試貓咪 GIF</span></button>
-              <small>GIF · JPG · PNG · WebP</small>
+              <small>PDF · Office · GIF · MP4</small>
             </div>
             <div class="actions" id="actions" hidden>
               <button class="key action" id="copy"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-en="Copy image">複製圖片</span></button>
@@ -143,10 +145,11 @@
               <button class="key action" id="share"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span data-en="Share">分享</span></button>
             </div>
             <div id="gif-options" hidden>
-              <div class="modes" role="group" aria-label="GIF / QR">
+              <div id="densities" class="modes" role="group" aria-label="GIF / QR">
                 <button id="easy-code" aria-pressed="true" data-en="Easy scan">好掃版</button>
                 <button id="detail-code" aria-pressed="false" data-en="More detail">細節版</button>
               </div>
+              <label id="info-control"><input type="checkbox" id="info-only" aria-describedby="media-tip"><span data-en="Info only">只顯示資訊</span></label>
               <span id="grid-size" aria-live="polite"></span>
             </div>
             <p class="notice" id="notice" role="status" aria-live="polite" aria-atomic="true" hidden></p>
@@ -297,7 +300,7 @@
   <div class="drop-veil" id="drop-veil" hidden>
     <div><span class="photo-stamp"><svg class="ic" aria-hidden="true"><use href="#i-photo"/></svg></span>
       <strong data-en="Drop it here!">放手，交給貓掌！</strong>
-      <span data-en="Your photo or GIF will shrink to fit one QR code.">照片或 GIF 會自動縮小，裝進一張 QR Code。</span>
+      <span id="drop-tip" data-en="Make a tiny preview on this device.">原檔留在這裡，只把預覽裝進碼裡。</span>
     </div>
   </div>
   <dialog id="dialog" aria-labelledby="dialog-title">
@@ -329,8 +332,9 @@
         <p id="install-note" class="fine"></p>
       </section>
       <section id="privacy" hidden>
-        <p data-en="Photos and GIFs are shrunk on your device. Anyone with the code or link can see the small version. The original file stays on your device.">照片和 GIF 會在你的裝置上縮小。拿到碼或連結的人都能看到縮圖。原檔不會上傳，也無法從小圖還原。</p>
-        <p data-en="The image is after the # in the viewer link. The first visit needs the viewer page. You can also open a saved QR image offline with Photo / GIF → Read QR.">縮圖存在連結的 # 後面。第一次掃碼需連線開啟看圖頁，也能用離線版的「照片 / GIF」→「讀取 QR 圖」開啟存好的碼。</p>
+        <p data-en="File previews are made on this device. Check the whole preview before sharing. Anyone with the code or link can read it. For sensitive files, select Info only before picking a file. This uses just the type and size.">檔案在裝置上處理，原檔不上傳。分享前請核對全部預覽，拿到碼或連結的人都看得到。若有機密，請先勾「只顯示資訊」，只會放入類型和大小。</p>
+        <p data-en="Documents may include hidden text. Previews are in the link after # and are not encrypted. First scan needs the viewer page. For offline use, open a saved QR image via File / GIF → Read QR.">文件可能含隱藏文字。預覽存在連結的 # 後面，沒有加密。首次掃碼需連線開啟看圖頁。離線時可用「檔案 / GIF」→「讀取 QR 圖」開啟存好的碼。</p>
+        <p data-en="Check the destination before opening a QR link. A preview never requires signing in, paying or installing an app. Only open files from trusted sources.">掃碼請先核對網域。看預覽不用登入、付費或安裝程式。只拖入來源可信的檔案。</p>
         <p data-en="The code stores your link directly. No account, tracking redirect or subscription. The printed code keeps working as long as your original link does.">QR Code 直接寫入你的網址。免帳號、免訂閱，沒有本站轉址。只要原網址有效，印好的碼就能用。</p>
         <p data-en="Links stay on your device during generation. We never open them or keep a history. Anyone with the image can read the full link. Only share links meant for others.">製作時，網址只在裝置上處理。QR口苗不會開啟該網址，也不保留歷史。拿到圖片的人都能讀出完整網址，請留意分享權限。</p>
         <p data-en="The app saves your language and sound preferences, and may cache app files for offline use. GitHub Pages may log visits to the site itself.">瀏覽器會記住語言及音效偏好，並可快取程式供離線使用。代管網站的 GitHub Pages 可能記錄造訪本站的連線資訊。</p>
@@ -344,7 +348,7 @@
       <button class="close" id="scan-close" aria-label="關閉" autofocus><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
       <h2 id="scan-title" data-en="Scan to open">掃一下，帶著走</h2>
       <img id="scan-image" alt="QR Code">
-      <p id="scan-tip" class="fine" hidden data-en="Scan and open the link to see the small image. If the code is too dense, share the link instead.">掃碼後點開連結就能看小圖。若相機讀不到，可以直接複製網址分享。</p>
+      <p id="scan-tip" class="fine" hidden></p>
       <input type="text" id="scan-url" readonly dir="ltr" aria-label="URL" spellcheck="false">
       <div class="scan-actions">
         <button class="key" id="copy-link"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-en="Copy link">複製網址</span></button>
@@ -365,6 +369,10 @@
         <a class="key primary" id="save-media" download><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span></span></a>
       </div>
       <p class="fine" id="view-note"></p>
+      <details id="view-text" hidden>
+        <summary data-en="Review all text in this code">核對碼裡的全部文字</summary>
+        <div id="view-excerpt"></div>
+      </details>
     </div>
   </dialog>
   <noscript>請開啟 JavaScript 以在本機產生 QR Code。 · JavaScript is required to generate a QR code locally.</noscript>
