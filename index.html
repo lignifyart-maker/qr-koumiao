@@ -358,13 +358,13 @@
       <button class="close" id="viewer-close" aria-label="關閉" autofocus><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
       <h2 id="viewer-title"></h2>
       <button class="picture" id="view-zoom" aria-pressed="false"><img id="view-image" alt=""><svg class="ic" aria-hidden="true"><use href="#i-zoom"/></svg></button>
-      <p id="view-size"></p>
+      <p id="view-size" role="status"></p>
       <button id="toggle-gif" class="text-link" hidden></button>
       <div class="scan-actions">
         <button class="key" id="viewer-done"></button>
         <a class="key primary" id="save-media" download><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span></span></a>
       </div>
-      <p class="fine" data-en="The thumbnail fits inside the QR code. Tap the image for a larger view.">這是碼裡的縮圖，點一下可以放大看。</p>
+      <p class="fine" id="view-note"></p>
     </div>
   </dialog>
   <noscript>請開啟 JavaScript 以在本機產生 QR Code。 · JavaScript is required to generate a QR code locally.</noscript>
