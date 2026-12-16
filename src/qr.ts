@@ -1,14 +1,16 @@
 import { create } from 'qrcode'
 
 export type LocalLink = { payload: string; host: string }
-export type Print = LocalLink & { canvas: HTMLCanvasElement; png: Promise<Blob>; svg: Blob }
+export type Print = LocalLink & { canvas: HTMLCanvasElement; png: Promise<Blob>; svg: Blob; cells: number }
 export type Problem = 'invalid' | 'long' | 'empty'
+// Version 40, error correction M, one UTF-8 byte segment.
+export const MAX_BYTES = 2331
 
 /** Validate with URL but keep the supplied spelling, query order, escapes and fragment. */
 export function parseLink(raw: string): LocalLink | Problem {
   const value = raw.trim()
   if (!value) return 'empty'
-  if (value.length > 2331) return 'long'
+  if (value.length > MAX_BYTES) return 'long'
   if (/[\u0000-\u001f\u007f\\]/.test(value)) return 'invalid'
   const explicit = /^https?:\/\//i.test(value)
   if (!explicit && !/^(?:[^\s/:?#@]+\.[^\s/:?#@]+|localhost|\[[\da-f:]+\])(?::\d+)?(?:[/?#]|$)/i.test(value)) {
@@ -19,8 +21,7 @@ export function parseLink(raw: string): LocalLink | Problem {
   try {
     const { hostname, username, password, host } = new URL(payload)
     if (username || password || hostname.startsWith('.') || hostname.includes('..')) return 'invalid'
-    // Version 40, level M, one UTF-8 byte segment.
-    if (new TextEncoder().encode(payload).length > 2331) return 'long'
+    if (new TextEncoder().encode(payload).length > MAX_BYTES) return 'long'
     return { payload, host }
   } catch {
     return 'invalid'
@@ -58,5 +59,5 @@ export function makePrint(link: LocalLink, canvas: HTMLCanvasElement): Print {
   const png = new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG unavailable')), 'image/png'))
   void png.catch(() => {}) // Each export control handles an unavailable PNG independently.
-  return { ...link, canvas, png, svg }
+  return { ...link, canvas, png, svg, cells }
 }

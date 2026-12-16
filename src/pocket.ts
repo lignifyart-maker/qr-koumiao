@@ -1,0 +1,214 @@
+import { processFile, sample, unpack, type Pocket } from './media'
+
+declare const PUBLIC_HOME: string
+const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
+const file = get<HTMLInputElement>('media-file')
+const reader = get<HTMLInputElement>('qr-file')
+const viewer = get<HTMLDialogElement>('viewer')
+const photo = get<HTMLImageElement>('view-image')
+const mini = get<HTMLImageElement>('mini')
+const veil = get('drop-veil')
+const reduced = matchMedia('(prefers-reduced-motion:reduce)')
+
+export function setupPocket(t: (zh:string,en:string)=>string, render: (feedback:boolean)=>void, clearSound: ()=>void) {
+  let active = false, reading = false
+  let packed: Pocket | undefined
+  let job: AbortController | undefined
+  let error = ''
+  let playing = !reduced.matches
+
+  function problem() {
+    switch (error) {
+      case 'format': return t('請選 GIF、JPG、PNG 或 WebP 圖片。','Choose a GIF, JPG, PNG or WebP image.')
+      case 'large': return t('檔案太大或影格太多。請試試 32 MB 以內、尺寸更小或更短的檔案。','Too large or too many frames. Try a shorter or smaller file up to 32 MB.')
+      case 'animated': return t('這是其他格式的動圖。請先轉成 GIF，才能保留動作。','To keep the animation, convert this file to GIF first.')
+      case 'motion': return t('縮小後看不出動作，請換一張動作更明顯的 GIF。','No movement survived shrinking. Try a GIF with more visible motion.')
+      case 'fit': return t('縮小後仍然放不進一張碼，請換張圖試試。','This image did not fit. Try another one.')
+      case 'code': return t('讀不到小圖，請選擇用 QR口苗製作的完整照片或 GIF 碼。','Choose a complete QR口苗 photo or GIF code. This one could not be read.')
+      case 'worker': return t('無法啟動圖片處理，請用一般瀏覽器開啟。','Image processing could not start. Open in a full browser.')
+      case 'many': return t('一次放一張就好。','Drop one file at a time.')
+      default: return t('讀不到這個檔案，請試試其他圖片。','Could not read this file. Try a different image.')
+    }
+  }
+  function dimensions(p: Pocket, before: boolean) {
+    let label = p.width + ' × ' + p.height + ' px'
+    if (p.format==='gif') {
+      label += ' · '
+      if (before && p.originalFrames>p.frames) label += p.originalFrames+' → '
+      label += p.frames + t(' 格',p.frames>1?' frames':' frame')
+    }
+    return label
+  }
+  function update() {
+    document.body.classList.toggle('photo-mode',active)
+    get('link-mode').setAttribute('aria-pressed',String(!active))
+    get('media-mode').setAttribute('aria-pressed',String(active))
+    get('field').hidden = active
+    get('media-field').hidden = !active
+    get('read-qr').hidden = !active
+    get('choose-file').hidden = !!packed || !!job
+    get('media-busy').hidden = !job
+    get('media-example').hidden = !active || !!packed || !!job
+    get('packed').hidden = !packed || !!job
+    get('busy-label').textContent = reading ? t('讀取 QR 圖中…','Reading QR code…') : t('貓掌正在縮小圖片…','Making it fit…')
+    get('stop-file').setAttribute('aria-label',t('取消','Cancel'))
+    get('reset-file').setAttribute('aria-label',t('清除圖片','Clear image'))
+    get('viewer-close').setAttribute('aria-label',t('關閉','Close'))
+    document.querySelector('.line-one')!.textContent = active
+      ? t('照片或 GIF，','Drop an image.') : t('貼上網址，','Paste a link.')
+    document.querySelector('.tagline')!.textContent = active
+      ? t('拖進來，貓掌幫你縮小。掃碼就能看。','Drop a file. Scan the code to see a tiny version.')
+      : t('讓貓掌幫你印一張。也可以直接拖進照片或 GIF。','Four little paw taps. You can drop a photo or GIF here, too.')
+    const tip = get('media-tip')
+    tip.hidden = !active || !!job
+    tip.classList.toggle('error',!!error)
+    tip.textContent = error ? problem() : packed
+      ? t('點 QR Code 放大掃描。掃碼後開啟連結，就能看到小圖。','Tap the QR code to enlarge it. Scan and open the link to view the small image.')
+      : t('原檔不上傳。拿到碼的人都能看到縮圖。','No upload. Anyone with the code can see the small image.')
+    if (!packed) { mini.removeAttribute('src'); return }
+    const animation = packed.frames > 1
+    get('mini-title').textContent = animation ? t('預覽小動圖','Preview GIF') : t('預覽縮圖','Preview photo')
+    get('mini-size').textContent = dimensions(packed,true)
+    mini.src = playing ? packed.src : packed.still
+  }
+
+  function view(p: Pocket, preview: boolean) {
+    get('viewer-title').textContent = preview ? t('掃碼後會看到','What they’ll see')
+      : p.frames>1 ? t('收到一張小動圖！','A tiny GIF for you!') : t('收到一張小照片！','A tiny photo for you!')
+    get('view-size').textContent = dimensions(p,false)+' · '+p.bytes.toLocaleString('en-US')+' bytes'
+    get('viewer-done').textContent = preview ? t('回到 QR Code','Back to QR') : t('我也要做','Make my own')
+    get('viewer-done').onclick = () => {
+      viewer.close()
+      if (!preview) { switchMode(true); get('choose-file').focus() }
+    }
+    const save = get<HTMLAnchorElement>('save-media')
+    save.href = p.src
+    save.download = 'qr-koumiao-mini.'+p.format
+    save.querySelector('span')!.textContent = p.format==='gif' ? t('存 GIF','Save GIF') : t('存小圖','Save photo')
+    const toggle = get('toggle-gif')
+    toggle.hidden = p.frames<=1
+    function playback() {
+      photo.src = playing ? p.src : p.still
+      if (preview) mini.src = photo.src
+      toggle.textContent = playing ? t('看靜態圖','Show still') : t('播放 GIF','Play GIF')
+    }
+    photo.alt = p.format==='gif' ? t('迷你 GIF','Tiny GIF') : t('縮圖','Thumbnail')
+    playback()
+    toggle.onclick = () => { playing = !playing; playback() }
+    viewer.showModal()
+    viewer.scrollTop = 0
+  }
+  get('viewer-close').onclick = () => viewer.close()
+  viewer.onclick = event => { if (event.target===viewer) viewer.close() }
+  viewer.onclose = () => {
+    if (viewer.open) return
+    photo.removeAttribute('src')
+    get('save-media').removeAttribute('href')
+    get('toggle-gif').onclick = get('viewer-done').onclick = null
+  }
+  function reset() {
+    job?.abort()
+    job = undefined
+    packed = undefined
+    error = ''
+    reading = false
+    playing = !reduced.matches
+  }
+  function switchMode(next: boolean) {
+    if (!next) reset()
+    active = next
+    render(false)
+  }
+  function hideDialogs() {
+    document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach(d => d.close())
+  }
+  async function handle(source: File | string, read = false) {
+    hideDialogs()
+    reset()
+    active = true
+    reading = read
+    job = new AbortController()
+    const {signal} = job
+    get('url').blur()
+    render(false)
+    try {
+      const result = typeof source==='string' ? await unpack(source) : await processFile(source,read,signal)
+      if (signal.aborted) return
+      job = undefined
+      if (!read) packed = result
+      render(!read)
+      if (read) view(result,false)
+    } catch (e) {
+      if (signal.aborted) return
+      job = undefined
+      error = typeof source==='string' ? 'code' : (e as Error).message || 'invalid'
+      render(false)
+    }
+  }
+  function receive(files: FileList) {
+    if (files.length===1) { void handle(files[0]); return }
+    hideDialogs()
+    reset()
+    active = true
+    error = 'many'
+    render(false)
+  }
+  get('link-mode').onclick = () => switchMode(false)
+  get('media-mode').onclick = () => switchMode(true)
+  get('try-gif').onclick = () => void handle(sample())
+  get('choose-file').onclick = get('replace-file').onclick = () => file.click()
+  get('read-qr').onclick = () => reader.click()
+  get('stop-file').onclick = get('reset-file').onclick = () => {
+    reset()
+    render(false)
+    clearSound()
+    get('choose-file').focus()
+  }
+  get('photo-preview').onclick = () => { if (packed) view(packed,true) }
+  for (const el of [file,reader]) el.onchange = () => {
+    const input = el.files?.[0]
+    el.value = ''
+    if (input) void handle(input,el===reader)
+  }
+
+  const isFile = (e: DragEvent) => e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')
+  let depth = 0
+  function dismiss() { depth = 0; veil.hidden = true }
+  window.addEventListener('dragenter', e => {
+    if (!isFile(e)) return
+    e.preventDefault()
+    depth++
+    veil.hidden = false
+  })
+  window.addEventListener('dragover', e => {
+    if (!isFile(e)) return
+    e.preventDefault()
+    e.dataTransfer!.dropEffect = 'copy'
+    veil.hidden = false
+  })
+  window.addEventListener('dragleave', () => { if (--depth<=0) dismiss() })
+  window.addEventListener('dragend',dismiss)
+  window.addEventListener('drop', e => {
+    dismiss()
+    if (!e.dataTransfer?.files.length) return
+    e.preventDefault()
+    receive(e.dataTransfer.files)
+  })
+  window.addEventListener('blur',dismiss)
+
+  function route() {
+    const hash = location.hash
+    if (!hash.startsWith('#p=') && hash!=='#media' && hash!=='#gif') return
+    try { history.replaceState(null,'',location.pathname + location.search) } catch { /* Local file */ }
+    if (hash==='#media') switchMode(true)
+    else if (hash==='#gif') void handle(sample())
+    else void handle(PUBLIC_HOME+hash,true)
+  }
+  window.addEventListener('hashchange',route)
+  return {
+    get active() { return active },
+    get packed() { return packed },
+    update, receive, route,
+    leave() { active = false; reset() }
+  }
+}

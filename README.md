@@ -1,6 +1,6 @@
 # 🐾 QR口苗
 
-**Paste a link. A cat stamps out your QR code in four tiny taps.**
+**Paste a link or drop a photo or GIF. A cat stamps your QR code in four tiny taps.**
 
 [**Try QR口苗 →**](https://lignifyart-maker.github.io/qr-koumiao/) · [繁體中文](README.zh-Hant.md) · [Download one offline HTML file](https://github.com/lignifyart-maker/qr-koumiao/releases/latest/download/qr-koumiao.html) · [Phone & desktop shortcuts](guides/shortcuts.md)
 
@@ -8,13 +8,25 @@
 
 The first paw leaves a faint print. Three quick taps darken it. **The download is ready on the first tap.** Try the sample link, turn on sound, and pet the cat.
 
-## Use it
+## Put an animated GIF inside a QR code
+
+[**Try the animated cat →**](https://lignifyart-maker.github.io/qr-koumiao/#gif) · [Choose your own photo or GIF](https://lignifyart-maker.github.io/qr-koumiao/#media)
+
+1. Drop one original `.gif` anywhere on the page. On a phone, tap **Photo / GIF → Choose**. JPG, PNG and still WebP also work.
+2. QR口苗 adjusts the size, palette and frame count. Tap **Preview GIF** to see exactly what someone will receive.
+3. Enlarge the QR code or send its PNG. **The printed code stays still. Scan it and open the link to play the animation.** No download required. With reduced motion enabled, tap **Play GIF**.
+
+The original file stays on your device. The viewer link carries the small image in its [URL fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment). Anyone with the code or the full link can view it. The first visit normally needs an internet connection to load the viewer. Already have the QR image on your phone? Open **Photo / GIF → Read QR** to recover it locally, even in the standalone edition.
+
+**Best for stickers, reactions and tiny photos.** Choose a file up to 32 MB. The result fits within 96 × 96 pixels and 16 frames, with transparent areas flattened onto white. Detailed animation may get much smaller or skip frames. The app reports oversized inputs and animations that lose all motion. Only the small version can be recovered. To share the original, use its sharing link. If the dense code is hard to scan, enlarge it or copy the viewer link.
+
+## Make a code for a link
 
 1. Paste a web address anywhere on the page. Bare domains get `https://`.
 2. Tap the code to enlarge it. Copy the image into slides, save a PNG, or use the arrow beside **Save PNG** for vector SVG.
 3. On supported phones, **Share** sends the PNG to the system share sheet. Otherwise it opens a larger code with copy and download options.
 
-**No account, ads, tracking redirect or watermark.** The code contains your original web address. It keeps working as long as the destination works, even if this generator disappears. Anyone with the image can read the entire link. Keep sensitive links to yourself.
+**No account, ads, tracking redirect or watermark.** In Link mode, the code contains your original web address. It keeps working as long as the destination works, even if this generator disappears. Anyone with the image can read the entire link. Keep sensitive links to yourself.
 
 - **Private.** All encoding and sound synthesis happen on your device. QR口苗 never fetches a preview, stores a URL history or calls a QR service. The web host can log requests for the app itself.
 - **Offline.** Open the [live app](https://lignifyart-maker.github.io/qr-koumiao/) once and check the shield in the footer for cache readiness. For a permanent local copy, save the [standalone HTML](https://github.com/lignifyart-maker/qr-koumiao/releases/latest/download/qr-koumiao.html) and open it directly.

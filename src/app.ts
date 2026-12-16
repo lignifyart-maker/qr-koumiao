@@ -2,6 +2,7 @@ import { parseLink, makePrint, type Print, type Problem } from './qr'
 import { Speaker } from './sounds'
 import { illustrate } from './motion'
 import { setupGuide } from './guide'
+import { setupPocket } from './pocket'
 
 declare const PUBLIC_HOME: string
 const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -32,6 +33,7 @@ let typingTimer = 0
 let copyTimer = 0
 let composition = false
 const guide = setupGuide(t, PUBLIC_HOME)
+const media = setupPocket(t,render,() => speaker.play('clear'))
 const originals = new Map<Element,string>()
 for (const el of document.querySelectorAll('[data-en]')) originals.set(el, el.textContent!)
 
@@ -43,6 +45,11 @@ function soundUI() {
   get('sound').querySelector('use')!.setAttribute('href',speaker.enabled ? '#i-volume' : '#i-mute')
 }
 function caption() {
+  if (media.active) {
+    get('caption').textContent = current ? t('點我放大掃碼','Tap to enlarge') : t('等你放張圖','Drop an image')
+    canvas.setAttribute('aria-label',t('圖片 QR Code','Photo or GIF QR code'))
+    return
+  }
   get('caption').textContent = current?.host ?? t('等你貼上網址', 'Waiting for a link')
   canvas.setAttribute('aria-label', t('QR Code，連往 ','QR code for ') + (current?.host ?? ''))
 }
@@ -66,6 +73,7 @@ function language() {
   get('pet').setAttribute('aria-label',t('摸摸貓咪','Pet the cat'))
   copy.hidden = !navigator.clipboard?.write || !window.ClipboardItem
   soundUI()
+  media.update()
   caption()
   resetCopy()
   guide.translate()
@@ -75,7 +83,7 @@ function language() {
 function cancelNotice() {
   clearTimeout(noticeTimer)
   get('notice').hidden = true
-  get('example').hidden = Boolean(current) || input.value.trim().length !== 0
+  get('example').hidden = media.active || Boolean(current) || input.value.trim().length !== 0
 }
 function say(text: string, error = false, ms = 0) {
   cancelNotice()
@@ -100,7 +108,7 @@ function resetCopy() {
   clearTimeout(copyTimer)
   copy.classList.remove('done')
   copy.querySelector('use')!.setAttribute('href','#i-copy')
-  copy.querySelector('span')!.textContent = t('複製圖片','Copy image')
+  copy.querySelector('span')!.textContent = media.active ? t('複製 QR','Copy QR') : t('複製圖片','Copy image')
 }
 function formats(open: boolean) {
   const list = get('formats')
@@ -121,7 +129,7 @@ function render(feedback: boolean) {
   get('field').classList.remove('is-invalid')
   motion.rest()
   current = undefined
-  const link = parseLink(input.value)
+  const link = media.active ? (media.packed ? {payload:media.packed.payload,host:''} : 'empty') : parseLink(input.value)
   if (typeof link === 'string') problem = link
   else {
     try { current = makePrint(link, canvas) }
@@ -129,7 +137,7 @@ function render(feedback: boolean) {
   }
   if (!current) {
     canvas.width = canvas.height = 1
-    if (!feedback && input.value) typingTimer = window.setTimeout(explain,580)
+    if (!feedback && input.value && !media.active) typingTimer = window.setTimeout(explain,580)
   }
   canvas.hidden = !current
   enlarge.tabIndex = current ? 0 : -1
@@ -139,12 +147,14 @@ function render(feedback: boolean) {
   art.classList.toggle('printed',!!current)
   get('actions').hidden = !current
   get('clear').hidden = !input.value
+  media.update()
   caption()
   cancelNotice()
   if (current && feedback) motion.stamp()
   else if (!current && feedback) explain()
 }
 function supply(value: string, feedback = true) {
+  media.leave()
   input.value = value.trim()
   render(feedback)
   if (current) input.blur()
@@ -156,7 +166,7 @@ get('language').onclick = () => {
   language()
 }
 speaker.enabled = prefs.read('sound') !== 'off'
-for (const name of ['pointerup','keydown','click']) document.addEventListener(name,speaker.unlock,{capture:true, passive:true})
+for (const name of ['pointerup','keydown','click','drop','paste']) document.addEventListener(name,speaker.unlock,{capture:true, passive:true})
 document.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse') speaker.unlock()
 }, {capture:true,passive:true})
@@ -192,7 +202,12 @@ input.onkeydown = event => {
 }
 // Paste is a replace operation, even if an earlier address is still in the field.
 document.addEventListener('paste',event => {
-  if (get<HTMLDialogElement>('dialog').open || scan.open || event.defaultPrevented) return
+  if (document.querySelector('dialog[open]') || event.defaultPrevented) return
+  if (event.clipboardData?.files?.length) {
+    event.preventDefault()
+    media.receive(event.clipboardData.files)
+    return
+  }
   const value = event.clipboardData?.getData('text/plain')
   if (!value) return
   event.preventDefault()
@@ -266,6 +281,21 @@ copy.onclick = async () => {
     speaker.play('copy')
   } catch { if (image === current) failure() }
 }
+// Whole device pixels per module keep dense codes sharp in the enlarged view.
+function fitScan() {
+  if (!scan.open || !current || !media.active) return
+  const dpr = devicePixelRatio || 1
+  const limit = Math.min(scan.clientWidth - 2, Math.max(270,innerHeight-231))
+  const unit = Math.floor(limit*dpr/current.cells)
+  const size = unit>=2 ? unit*current.cells/dpr : limit
+  scanImage.style.width = size + 'px'
+  scanImage.style.setProperty('--edge', (Math.round(size*dpr)%2)/dpr+'px')
+  scanImage.style.transform = 'none'
+  const {x,y} = scanImage.getBoundingClientRect()
+  scanImage.style.transform = 'translate('+(Math.round(x*dpr)/dpr-x)+'px,'+(Math.round(y*dpr)/dpr-y)+'px)'
+}
+window.addEventListener('resize',fitScan)
+scan.addEventListener('animationend',fitScan)
 async function showScan() {
   const image = current
   if (!image || scan.open) return
@@ -275,9 +305,13 @@ async function showScan() {
   scanURL.value = image.payload
   get('scan-note').hidden = true
   get('save-scan').hidden = !blob
+  get('scan-tip').hidden = !media.active
+  scan.classList.toggle('dense',media.active)
   scan.showModal()
+  fitScan()
 }
 enlarge.onclick = showScan
+get('caption').onclick = () => { if (media.active) void showScan() }
 enlarge.onkeydown = ev => {
   if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); void showScan() }
 }
@@ -286,6 +320,7 @@ scan.onclick = e => { if (e.target === scan) scan.close() }
 scan.onclose = () => {
   if (scanImage.src.startsWith('blob:')) URL.revokeObjectURL(scanImage.src)
   scanImage.removeAttribute('src')
+  scanImage.removeAttribute('style')
   scanURL.value = ''
 }
 get('save-scan').onclick = () => get('download').click()
@@ -316,6 +351,7 @@ share.onclick = async () => {
 }
 
 language()
+media.route()
 // Shortcuts put the encoded URL after #. Never send it to the static web host.
 if (location.hash.startsWith('#url=')) {
   const incoming = location.hash.slice(5)

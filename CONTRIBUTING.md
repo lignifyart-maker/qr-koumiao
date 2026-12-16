@@ -15,6 +15,8 @@ Visit [the local server](http://127.0.0.1:4173/qr-koumiao/). It binds to loopbac
 
 - `src/app.ts` connects the input, file exports and share sheet. The paste button reads the clipboard only on a click.
 - `src/qr.ts` validates HTTP(S) links, encodes one UTF-8 byte segment at correction level M, and renders both formats from one matrix.
+- `src/pocket.ts` handles file drops, selection, previews and the viewer. `src/media.ts` prepares raster thumbnails and accepts only recognized small image formats. No image server or upload is needed.
+- `src/media-worker.ts` runs GIF compression and QR reading in disposable workers. `src/gif.ts` composites partial frames, keeps significant changes, preserves elapsed time where possible, and compares actual GIF encodings. `scripts/pocket-demo.mjs` animates the brand icon to produce the built-in sample.
 - `src/motion.ts` and `src/sounds.ts` share the four contact times in milliseconds. Each new paste cancels the previous animation. The visual fade is never drawn into the PNG.
 - `src/sw.js` caches an explicit list of same-site assets. The build derives the cache key from their contents. Avoid third-party runtime requests.
 - `scripts/build.mjs` assembles the website and a fully inlined HTML file, including licenses. `node scripts/preview.mjs` uses the built app in Chromium to regenerate the social preview. Rebuild after updating the preview.
@@ -31,6 +33,14 @@ For Firefox and WebKit install those browsers too with `npx playwright install f
 Tests independently decode the PNG and rasterized SVG with jsQR, compare pixels, check the margin, exercise quick pastes, simulate clipboard and sharing permissions, inspect timing and motion settings, and shut down a dedicated server to check offline reloading. The browser integrations use synthetic data. Please don't attach private links to issues.
 
 A browser viewport is an approximation. Before a release, try the share sheet and scan a physical proof on actual devices when available. Include browser and OS versions in reports.
+
+## Image links and capacity
+
+Open `#media` for the file picker or `#gif` to process the sample. A completed image link holds unpadded base64url bytes after `#p=`. Keep that format readable on future deployments. Link mode supports [2,331 bytes at version 40, level M](https://www.qrcode.com/en/about/versionPage/versionPage31_40.html). Image mode conservatively targets 2,000 ASCII characters including the actual viewer address. The public site has room for about 1.46 KB of binary image data.
+
+The hosted build points image codes to the page serving the app. Use a publicly reachable URL for sharing. The standalone HTML uses the build's Pages URL for the viewer. The offline reader recovers the bytes without navigating to an embedded address. Only the app shell is cached. Fragments are visible to browsers, scanners and anyone with the link.
+
+The input cap is 32 MiB. GIF processing also limits screen area, frame count and total work to bound memory and processing time. A new drop cancels the prior job. Keep `blob:` workers and `data:`/ `blob:` images available when adding a Content Security Policy. The worker is bundled into both builds.
 
 ## Self-hosting
 

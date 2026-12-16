@@ -2,6 +2,7 @@ import { build } from 'esbuild'
 import { Resvg } from '@resvg/resvg-js'
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { sampleGif } from './pocket-demo.mjs'
 
 const repo = process.env.GITHUB_REPOSITORY || 'lignifyart-maker/qr-koumiao'
 if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw Error('Invalid GITHUB_REPOSITORY')
@@ -12,12 +13,21 @@ const files = new Map()
 const put = (file,contents) => files.set(file,contents)
 for (const dir of ['dist','release']) mkdirSync(dir,{recursive:true})
 
+const settings = {
+  platform:'browser', format:'iife', bundle:true, minify:true,
+  write:false, target:['es2020','safari15'], legalComments:'none'
+}
+const worker = await build({...settings,entryPoints:['src/media-worker.ts']})
 const bundle = await build({
-  entryPoints: ['src/app.ts'], platform:'browser', format:'iife', bundle:true, minify:true,
-  define: { PUBLIC_HOME: JSON.stringify(home) }, write:false, target:['es2020','safari15'], legalComments:'none'
+  ...settings, entryPoints: ['src/app.ts'],
+  define: {
+    PUBLIC_HOME: JSON.stringify(home),
+    MEDIA_WORKER: JSON.stringify(worker.outputFiles[0].text),
+    SAMPLE_GIF: JSON.stringify(Buffer.from(sampleGif()).toString('base64'))
+  }
 })
 const js = bundle.outputFiles[0].text
-const css = text('src/style.css') + '\n' + text('src/layout.css')
+const css = ['style','layout','media'].map(file=>text('src/'+file+'.css')).join('\n')
 put('app.js', js)
 put('app.css', css)
 for (const name of ['fredoka-500','fredoka-600','fredoka-675','round-tc','round-tc-black']) {
@@ -33,7 +43,7 @@ for (const size of [180,192,512]) {
 put('manifest.webmanifest',JSON.stringify({
   name:'QR口苗', short_name:'QR口苗', id:'./', scope:'./', start_url:'./',
   display:'standalone', theme_color:'#fff9ed', background_color:'#fff9ed',
-  description:'Paste a link, print a QR code locally with four tiny paw taps.',
+  description:'Paste a link or drop a photo or animated GIF to make a QR code on your device.',
   icons:[192,512].map(n=>({src:'./icon-'+n+'.png',sizes:n+'x'+n,type:'image/png'}))
 },null,2))
 let html=text('src/index.html')
@@ -51,9 +61,14 @@ const licenses = [
   ['QR口苗', 'LICENSE'],
   ['node-qrcode', 'node_modules/qrcode/license'],
   ['dijkstrajs', 'node_modules/dijkstrajs/LICENSE.md'],
+  ['gifenc', 'node_modules/gifenc/LICENSE.md'],
+  ['jsQR', 'node_modules/jsqr/LICENSE'],
+  ['omggif', 'node_modules/omggif/omggif.js'],
   ['Fredoka', 'node_modules/@fontsource-variable/fredoka/LICENSE'],
   ['Chiron GoRound TC (character subset)', 'assets/Chiron-OFL.txt']
-].map(([name,path])=>name+'\n\n'+text(path)).join('\n\n-----\n\n')
+].map(([name,path])=>name+'\n\n'+(name==='omggif'
+  ? text(path).split('// omggif is')[0].replace(/^\/\/ ?/gm,'').trim()
+  : text(path))).join('\n\n-----\n\n')
 put('licenses.txt',licenses)
 
 const asData = (name,mime) => 'data:'+mime+';base64,'+Buffer.from(files.get(name)).toString('base64')
