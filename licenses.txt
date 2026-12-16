@@ -1,4 +1,4 @@
-QR Meow
+QR口苗
 
 MIT License
 

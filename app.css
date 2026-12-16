@@ -77,7 +77,11 @@ header, footer, nav, .brand, .foot-left { display:flex; align-items: center; }
 header, footer { justify-content:space-between; flex: none; }
 header { padding-top:max(27px,env(safe-area-inset-top)); }
 .brand { gap: 10px; font-size: 33px; font-weight: 675; line-height: 1; letter-spacing: -.035em; }
-.brand > span:last-child span { color:var(--accent); margin-left:.1em; }
+.brand > span:last-child { display:inline-flex; align-items:center; white-space:nowrap; }
+.brand > span:last-child span {
+  color:var(--accent); margin-left:.13em;
+  font-size:.88em; font-weight:900; letter-spacing:.035em;
+}
 .brand-cat { display:grid; place-items:center; width:50px; transform:rotate(-7deg); }
 .brand-cat svg { width:100%; height:auto; }
 nav { gap: 12px; }

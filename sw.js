@@ -1,7 +1,7 @@
 /* Only cache this app's public, fixed asset list, never arbitrary paths or pasted URLs. */
 const scope = self.registration.scope
-const prefix = 'qr-meow:' + scope + ':'
-const version = prefix + '167154cbd5db67cd'
+const prefix = 'qr-koumiao:' + scope + ':'
+const version = prefix + 'd9df0858ec6cb0a2'
 const assets = ["app.js","app.css","fredoka-500.woff2","fredoka-600.woff2","fredoka-675.woff2","round-tc.woff2","round-tc-black.woff2","icon.svg","apple-touch-icon.png","icon-192.png","icon-512.png","manifest.webmanifest","index.html"].map(file => new URL(file, scope).href)
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
